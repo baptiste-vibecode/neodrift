@@ -1,9 +1,10 @@
 // Point d'entrée de NeoDrift : polices, styles, puis démarrage du jeu.
-import '@fontsource/barlow/300.css';
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow-condensed/200.css';
-import '@fontsource/barlow-condensed/300.css';
+// DA arcade : Lilita One (titres, chiffres), Nunito (texte). Barlow Condensed reste pour les
+// enseignes des magasins dans la map.
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import './ui/styles.css';

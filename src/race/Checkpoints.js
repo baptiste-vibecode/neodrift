@@ -30,7 +30,7 @@ function bannerTexture(text, kind) {
     g.fillRect(0, c.height - 10, c.width, 10);
   }
   g.fillStyle = '#ffffff';
-  g.font = '500 56px "Barlow Condensed", "Arial Narrow", sans-serif';
+  g.font = '56px "Lilita One", "Arial Black", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(text, c.width / 2, c.height / 2 + 2);

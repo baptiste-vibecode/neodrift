@@ -14,7 +14,7 @@ const STALE_MS = 15000; // plus de nouvelles depuis 15 s : voiture masquée
 function nameTag(text) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  const font = '600 44px "Barlow Condensed", "Arial Narrow", sans-serif';
+  const font = '44px "Lilita One", "Arial Black", sans-serif';
   ctx.font = font;
   const w = Math.ceil(ctx.measureText(text).width) + 40;
   canvas.width = w;

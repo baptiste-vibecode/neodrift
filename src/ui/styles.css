@@ -1,9 +1,7 @@
-/* Styles de NeoDrift (Frontend Design)
-   Couleurs (cahier des charges) : orange #F26B3A (actions, focus), rose #F2A07B, jaune #F5D94A
-   (NeoCoins, or), vert #6BA368 (avance), roche #7A7A80, sable #C9A36B, nuit #111111.
-   Typographie : Barlow Condensed fine pour les grands chiffres et les titres, Barlow pour le texte.
-   Signature : le marquage routier (tirets) — jauge de vitesse, focus des menus, barres de progression.
-   Mise en page : menus alignés à gauche sur la map en direct, panneaux sombres translucides. */
+/* Styles de NeoDrift.
+   Base (structure, mise en page) puis, en fin de fichier, la DA « arcade » qui habille tout :
+   lettrage épais Lilita One cerné d'encre, cartes blanches arrondies posées sur la map en plein
+   jour, orange vif pour les actions, jaune pour les NeoCoins. */
 
 :root {
   --orange: #f26b3a;
@@ -445,34 +443,6 @@ button:disabled { cursor: default; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* ---------- Matière « asphalte » (refonte visuelle) ----------
-   Les panneaux ne sont plus des vitres floutées génériques : ce sont des plaques d'enrobé,
-   de la même teinte prune que la chaussée du jeu, avec un grain de gravillons et le marquage
-   en tirets sur le bord supérieur. Angles francs, aucune ombre portée. */
-:root {
-  --asphalte: rgba(34, 26, 38, 0.9);
-  --asphalte-fort: rgba(28, 21, 31, 0.96);
-  --gravillons:
-    radial-gradient(rgba(255, 255, 255, 0.05) 0.8px, transparent 1.2px) 0 0 / 7px 7px,
-    radial-gradient(rgba(0, 0, 0, 0.18) 0.9px, transparent 1.4px) 3px 4px / 9px 9px;
-}
-.panel, .daily, .garage-stats, .race-card, .car-card, .dialog, .toast {
-  position: relative;
-  border-radius: 0;
-  background: var(--gravillons), var(--asphalte);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-}
-.dialog, .toast { background: var(--gravillons), var(--asphalte-fort); }
-.panel::before, .daily::before, .race-card::before, .car-card::before, .dialog::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tirets); pointer-events: none;
-}
-.dialog-stats .garage-stats { background: none; }
-/* une carte survolée « s'allume » comme une ligne fraîchement peinte */
-.race-card::before, .car-card::before { opacity: 0.35; transition: opacity 0.15s; }
-.race-card:hover::before, .race-card:focus::before, .car-card:hover::before, .car-card:focus::before { opacity: 1; }
-.race-card:hover, .race-card:focus, .car-card:hover, .car-card:focus { transform: none; border-color: var(--trait); }
-.btn, .car-tab, .choice-btn, .swatch, .swatch-chip, .tag.record, .gear-value { border-radius: 0; }
-
 /* Carte complète */
 .map-screen { position: absolute; inset: 0; background: #1e2024; }
 .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
@@ -502,13 +472,13 @@ button:disabled { cursor: default; }
 .stunt-coins { font: 600 clamp(16px, 1.8vw, 21px)/1.2 var(--display); color: var(--jaune); }
 
 /* Nitro */
-.nitro { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 600 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: #8fd3ff; }
-.nitro-track { position: relative; width: 132px; height: 7px; background: rgba(255, 255, 255, 0.16); transform: skewX(-18deg); overflow: hidden; }
-.nitro-fill { position: absolute; inset: 0; background: #5fc4ff; transform-origin: left center; transition: transform 0.12s linear; }
-.nitro.full .nitro-fill { background: #8fd3ff; }
-.nitro.on .nitro-fill { background: #ffffff; box-shadow: 0 0 10px #5fc4ff; }
-.nitro.on .nitro-label { color: #ffffff; }
-.nitro.empty { opacity: 0.5; }
+.hud-speed .nitro { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 600 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: #8fd3ff; }
+.hud-speed .nitro-track { position: relative; width: 132px; height: 7px; background: rgba(255, 255, 255, 0.16); transform: skewX(-18deg); overflow: hidden; }
+.hud-speed .nitro-fill { position: absolute; inset: 0; background: #5fc4ff; transform-origin: left center; transition: transform 0.12s linear; }
+.hud-speed .nitro.full .nitro-fill { background: #8fd3ff; }
+.hud-speed .nitro.on .nitro-fill { background: #ffffff; box-shadow: 0 0 10px #5fc4ff; }
+.hud-speed .nitro.on .nitro-label { color: #ffffff; }
+.hud-speed .nitro.empty { opacity: 0.5; }
 
 /* Niveau de recherche */
 .hud-wanted { position: absolute; top: calc(var(--haut) + 34px); right: var(--droite); display: flex; gap: 3px; font-size: 24px; line-height: 1; opacity: 0; transition: opacity 0.3s; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
@@ -652,4 +622,259 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .daily { padding: 10px 12px; min-width: 0; }
   .daily-text { font-size: 16px; margin: 4px 0 8px; }
   .home-pseudo { display: none; }
+}
+
+/* =====================================================================================
+   DA « arcade » — plein jour, lettrage épais cerné, cartes blanches arrondies
+   ===================================================================================== */
+:root {
+  --encre: #1d2233;
+  --papier: #fbfaf6;
+  --papier-2: #eceef3;
+  --orange: #ff6a1f;
+  --orange-fonce: #c94a0c;
+  --jaune: #ffc928;
+  --or: #c98a00;
+  --vert: #35b56a;
+  --retard: #ff4f4f;
+  --bleu: #2f8fe0;
+  --display: 'Lilita One', 'Arial Black', sans-serif;
+  --texte: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --rayon: 18px;
+  --ombre-carte: 0 5px 0 rgba(29, 34, 51, 0.22), 0 14px 30px rgba(18, 24, 40, 0.22);
+  --cerne: 5px;
+  --tirets: repeating-linear-gradient(90deg, var(--orange) 0 18px, transparent 18px 30px);
+}
+#ui { font: 600 15px/1.45 var(--texte); }
+
+/* lettrage cerné : titres, menus, chiffres du HUD */
+.wordmark, .menu-label, .screen-title, .car-name, .results-time, .big, .stunt-title, .speed-value, .race-timer,
+.drift-points, .drift-mult, .hud-coins, .room-code, .drift-note, .race-gap, .race-pos {
+  font-family: var(--display); font-weight: 400; letter-spacing: 0.01em;
+  -webkit-text-stroke: var(--cerne) var(--encre); paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--encre), 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+.hud { text-shadow: none; }
+
+/* --- cartes blanches --- */
+.panel, .daily, .garage-stats, .race-card, .car-card, .dialog, .toast, .results-side, .map-legend {
+  --blanc: var(--encre); --texte-2: rgba(29, 34, 51, 0.74); --texte-3: rgba(29, 34, 51, 0.56); --trait: rgba(29, 34, 51, 0.12);
+  --jaune: var(--or); --rose: var(--orange-fonce);
+  position: relative; color: var(--encre); background: var(--papier); border: 0; border-radius: var(--rayon);
+  box-shadow: var(--ombre-carte); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.panel .menu-label, .dialog h2, .panel .group-title, .race-card-name, .car-card-name, .shop-car-head strong, .pause-panel .menu-label {
+  -webkit-text-stroke: 0; text-shadow: none; color: var(--encre);
+}
+.group-title { font: 400 21px/1.15 var(--display); }
+.panel-note { color: var(--texte-3); font-weight: 600; }
+.panel-body { scrollbar-color: rgba(29, 34, 51, 0.3) transparent; }
+
+/* --- boutons --- */
+.btn {
+  min-height: 46px; padding: 0 22px; border-radius: 14px; border: 0; font: 400 19px/1 var(--display); letter-spacing: 0.02em;
+  background: var(--papier); color: var(--encre); box-shadow: 0 4px 0 rgba(29, 34, 51, 0.28); transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+}
+.btn:hover { background: #ffffff; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 34, 51, 0.28); }
+.btn.primary { background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-fonce); }
+.btn.primary:hover { background: #ff7c38; }
+.btn.primary:active { box-shadow: 0 1px 0 var(--orange-fonce); }
+.btn.ghost { background: var(--papier-2); border: 0; color: var(--encre); }
+.btn.ghost:hover { background: #ffffff; border: 0; }
+.btn.danger { background: var(--retard); color: #fff; box-shadow: 0 4px 0 #b52f2f; }
+.btn.back { padding: 0 16px 0 12px; border: 0; font-weight: 400; background: var(--papier); color: var(--encre); }
+.btn.back::before { border-width: 3px; border-left-style: solid; border-bottom-style: solid; width: 10px; height: 10px; }
+.btn.small { min-height: 36px; font-size: 16px; }
+.link { color: var(--orange-fonce); font-weight: 800; }
+:focus-visible, .nav-keys :focus { outline: 3px solid var(--orange) !important; outline-offset: 3px; }
+
+/* --- puces de choix, onglets --- */
+.choice-btn, .car-tab, .tab, .swatch {
+  border: 0; border-radius: 12px; background: var(--papier-2); color: var(--encre); font: 400 17px/1 var(--display);
+  box-shadow: 0 3px 0 rgba(29, 34, 51, 0.18);
+}
+.choice-btn:hover, .car-tab:hover, .tab:hover { background: #fff; border: 0; color: var(--encre); }
+.choice-btn.active, .car-tab.active, .tab.active, .swatch.active { background: var(--orange); color: #fff; box-shadow: 0 3px 0 var(--orange-fonce); }
+.tabs { gap: 8px; padding: 12px 14px 10px; border-bottom: 0; }
+.tab { padding: 10px 14px; color: var(--encre); }
+.tab.active::after { display: none; }
+.car-tab { background: var(--papier); padding: 10px 16px; }
+.swatch .swatch-name { font: 800 13px/1.2 var(--texte); }
+.swatch-chip { border-radius: 8px; }
+.choice legend, .slider label, .field-label { color: var(--texte-2); font-weight: 800; }
+.field, .code-box { border-radius: 12px; border: 2px solid var(--papier-2); background: #fff; color: var(--encre); }
+.field { font: 400 24px/1 var(--display); }
+.field:focus, .code-box:focus { border-color: var(--orange); }
+.range::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--papier-2); }
+.range::-moz-range-track { height: 8px; border-radius: 4px; background: var(--papier-2); }
+.range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -7px; background: var(--orange); border: 3px solid #fff; box-shadow: 0 2px 0 var(--orange-fonce); }
+.range::-moz-range-thumb { background: var(--orange); border: 3px solid #fff; }
+
+/* --- jauges --- */
+.stat-track, .daily-bar, .pips i { height: 8px; border-radius: 4px; background: var(--papier-2); }
+.stat-fill { background: var(--encre); border-radius: 4px; }
+.stat-preview { background: var(--vert); border-radius: 4px; }
+.daily-bar span { background: var(--orange); border-radius: 4px; }
+.pips i { width: 16px; height: 8px; }
+.pips i.on { background: var(--orange); }
+
+/* --- accueil --- */
+.home { background: linear-gradient(90deg, rgba(16, 28, 52, 0.45) 0%, rgba(16, 28, 52, 0.12) 40%, rgba(16, 28, 52, 0) 62%); }
+.wordmark { color: var(--orange); --cerne: 8px; transform: rotate(-3deg); transform-origin: left bottom; text-shadow: 0 6px 0 var(--encre), 0 12px 24px rgba(0, 0, 0, 0.25); }
+.wordmark-trace path { stroke: var(--jaune); stroke-width: 7; filter: drop-shadow(0 3px 0 var(--encre)); }
+.menu { gap: 0; }
+.menu-item { padding: 4px 0 8px; }
+.menu-item::after { display: none; }
+.menu-label { color: #fff; font-size: clamp(32px, 4.6vw, 50px); transform: skewX(-6deg); transition: transform 0.15s cubic-bezier(.3,1.6,.5,1), color 0.12s; }
+.menu-item:hover .menu-label, .menu-item:focus .menu-label { color: var(--orange); transform: skewX(-6deg) rotate(-2deg) scale(1.08) translateX(6px); }
+.menu-desc { font: 800 14px/1 var(--texte); color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.home-wallet { align-items: center; align-self: flex-end; padding: 8px 16px 8px 10px; border-radius: 999px; background: var(--papier); box-shadow: var(--ombre-carte); }
+.home-wallet .coins { font: 400 30px/1 var(--display); color: var(--or); -webkit-text-stroke: 0; text-shadow: none; }
+.home-wallet-label { color: rgba(29, 34, 51, 0.6); font-weight: 800; }
+.daily { padding: 16px 18px; }
+.daily-title { font: 400 17px/1 var(--display); color: var(--orange-fonce); }
+.daily-text { font: 800 17px/1.25 var(--texte); }
+.daily-meta { font-weight: 800; }
+.home-pseudo { color: #fff; font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.home-pseudo strong { color: #fff; }
+
+/* --- en-têtes d'écrans et fonds --- */
+.screen-title { color: #fff; font-size: clamp(36px, 5vw, 58px); transform: rotate(-1.5deg); }
+.head-wallet { padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--papier); box-shadow: var(--ombre-carte); }
+.head-wallet .coins, .coins { color: var(--or); font-family: var(--display); font-weight: 400; }
+.lead { color: #fff; font-weight: 800; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.races, .options, .board, .pause, .multi, .pseudo { background: linear-gradient(90deg, rgba(16, 28, 52, 0.55), rgba(16, 28, 52, 0.15) 75%); }
+.results { background: linear-gradient(0deg, rgba(16, 28, 52, 0.6) 0%, rgba(16, 28, 52, 0.15) 60%, rgba(16, 28, 52, 0) 100%); }
+.car-name { color: #fff; font-size: clamp(46px, 6vw, 76px); transform: rotate(-2deg); transform-origin: left bottom; }
+.car-style { color: #fff; font-weight: 800; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+
+/* --- cartes de course et de voiture --- */
+.race-card, .car-card { transition: transform 0.15s cubic-bezier(.3,1.6,.5,1), box-shadow 0.15s; }
+.race-card:hover, .race-card:focus, .car-card:hover, .car-card:focus { transform: translateY(-4px) rotate(-0.6deg); box-shadow: 0 9px 0 rgba(29, 34, 51, 0.22), 0 20px 36px rgba(18, 24, 40, 0.25); outline: none !important; }
+.race-card-name, .car-card-name { font: 400 32px/1 var(--display); }
+.race-card-times strong { font: 400 20px/1.2 var(--display); }
+.car-card.selected { box-shadow: 0 0 0 4px var(--orange), var(--ombre-carte); }
+.medal-badge { border-radius: 999px; font: 400 15px/1 var(--display); padding: 6px 10px; }
+.upgrade-info strong, .shop-item-info strong { font: 400 19px/1.2 var(--display); }
+.upgrade-buy, .buy { border-radius: 12px; border: 0; background: #ffc928; color: var(--encre); box-shadow: 0 3px 0 #b98c00; font: 400 17px/1 var(--display); }
+.upgrade-buy .coins, .buy .coins { color: var(--encre); }
+.upgrade-buy:hover, .buy:hover { background: #ffd54f; }
+.upgrade-buy:disabled, .upgrade.poor .upgrade-buy, .buy.poor { background: var(--papier-2); box-shadow: none; color: var(--texte-3); border: 0; }
+
+/* --- classement --- */
+.board-table td.rank { font: 400 20px/1 var(--display); }
+.board-table td.time { font: 400 20px/1 var(--display); }
+.board-table tr.mine td { background: rgba(255, 106, 31, 0.14); }
+.board-table td { border-top: 1px solid var(--trait); }
+
+/* --- résultats --- */
+.results-race { font: 400 24px/1 var(--display); color: var(--jaune); -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.results-time { color: #fff; --cerne: 8px; }
+.tag.record { border-radius: 999px; background: var(--orange); color: #fff; font: 400 16px/1 var(--display); }
+.results-medal { color: #fff; font: 400 26px/1 var(--display); -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.delta { font: 400 20px/1 var(--display); -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.results-board { color: #fff; font-weight: 800; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.gains-total { font: 400 22px/1 var(--display); }
+
+/* --- fenêtres et messages --- */
+.modal-layer.open { background: rgba(16, 28, 52, 0.5); }
+.dialog { padding: 26px 26px 22px; }
+.dialog h2 { font: 400 30px/1.05 var(--display); }
+.dialog p { color: var(--texte-2); font-weight: 700; }
+.toast { border-radius: 999px; padding: 10px 20px; font-weight: 800; animation: toast-pop 0.35s cubic-bezier(.3,1.6,.5,1); }
+.toast.coin, .toast.warn { border: 0; }
+.toast.warn { box-shadow: 0 0 0 3px var(--orange), var(--ombre-carte); }
+.toast-amount { color: var(--or); font: 400 22px/1 var(--display); }
+@keyframes toast-pop { from { opacity: 0; transform: translateY(-10px) scale(0.85); } }
+
+/* --- pause --- */
+.pause-panel { padding: 26px 34px 24px 28px; }
+.pause .menu-label { color: var(--encre); }
+.pause .menu-item:hover .menu-label, .pause .menu-item:focus .menu-label { color: var(--orange); }
+.pause .menu-desc { color: var(--texte-3); text-shadow: none; }
+.pause-sub { font-weight: 800; }
+
+/* --- HUD --- */
+.hud-coins { padding: 6px 16px 6px 8px; border-radius: 999px; background: var(--papier); color: var(--or); font-size: 26px; -webkit-text-stroke: 0; text-shadow: none; box-shadow: 0 4px 0 rgba(29, 34, 51, 0.25); }
+.coin-pop { color: var(--jaune); -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; top: 44px; }
+.hud-wanted { top: calc(var(--haut) + 50px); font-size: 26px; -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; text-shadow: 0 3px 0 var(--encre); }
+.hud-wanted .star { color: rgba(255, 255, 255, 0.5); }
+.hud-room { top: calc(var(--haut) + 84px); font: 400 17px/1 var(--display); -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; }
+.race-name { font: 400 18px/1 var(--display); color: #fff; -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; }
+.race-timer { color: #fff; font-size: clamp(42px, 5.6vw, 60px); }
+.race-sub { font: 800 16px/1.2 var(--texte); color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); }
+.race-gap.ahead { color: var(--vert); }
+.race-gap.behind { color: var(--retard); }
+.drift-points { color: #fff; font-size: 50px; }
+.drift-mult { color: var(--orange); font-size: 34px; }
+.drift-grace { height: 8px; width: 150px; border-radius: 4px; background: rgba(29, 34, 51, 0.5); overflow: hidden; }
+.drift-grace-fill { background: var(--orange); }
+.drift-note.bank { color: var(--jaune); }
+.drift-note.lost { color: var(--retard); }
+.big { color: #fff; --cerne: 9px; text-shadow: 0 8px 0 var(--encre), 0 14px 30px rgba(0, 0, 0, 0.3); }
+.big.go { color: var(--orange); }
+.big.finish { color: var(--jaune); }
+@keyframes big-in { from { opacity: 0; transform: scale(1.6) rotate(-6deg); } 60% { transform: scale(0.94) rotate(1deg); } }
+.stunt-title { color: #fff; text-transform: none; --cerne: 7px; }
+.stunt-detail { color: #fff; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.stunt-coins { color: var(--jaune); font-family: var(--display); -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.hud-hint { font: 400 20px/1 var(--display); color: #fff; -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.hud-map { border: 5px solid var(--papier); box-shadow: 0 5px 0 rgba(29, 34, 51, 0.3), 0 10px 24px rgba(0, 0, 0, 0.25); box-sizing: content-box; }
+.speed-value { color: #fff; font-size: clamp(62px, 7.6vw, 92px); }
+.speed-unit { font: 400 18px/1 var(--display); color: #fff; -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; }
+.gear-value { border: 0; border-radius: 10px; background: var(--papier); color: var(--encre); font: 400 24px/1 var(--display); padding: 6px 0; min-width: 36px; box-shadow: 0 3px 0 rgba(29, 34, 51, 0.3); }
+.speed-dashes i { width: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.45); box-shadow: 0 2px 0 rgba(29, 34, 51, 0.5); }
+.speed-dashes i.on { background: #fff; }
+.speed-dashes i.red { background: var(--orange); }
+.hud-speed .nitro { font: 400 14px/1 var(--display); color: #fff; -webkit-text-stroke: 3px var(--encre); paint-order: stroke fill; letter-spacing: 0.04em; }
+.nitro-track { height: 10px; border-radius: 5px; transform: none; background: rgba(29, 34, 51, 0.55); border: 2px solid var(--papier); }
+.nitro-fill { background: var(--bleu); }
+.hud-speed .nitro.full .nitro-fill { background: #5fc4ff; }
+
+/* --- carte complète --- */
+.map-screen { background: #cfe2ea; }
+.map-legend { font-weight: 800; padding: 10px 14px; }
+.map-btn { border: 0; border-radius: 14px; background: var(--papier); color: var(--encre); font: 400 22px/1 var(--display); box-shadow: 0 4px 0 rgba(29, 34, 51, 0.28); }
+.map-btn:hover, .map-btn:focus-visible { background: #fff; }
+.map-help { color: var(--encre); font-weight: 800; }
+.map-top h1, .map-top .screen-title { color: #fff; }
+
+/* --- commandes tactiles --- */
+.touch-btn { border: 0; color: var(--encre); background: rgba(251, 250, 246, 0.9); box-shadow: 0 5px 0 rgba(29, 34, 51, 0.35), 0 10px 20px rgba(0, 0, 0, 0.18); font-family: var(--display); font-weight: 400; letter-spacing: 0.02em; }
+.touch-btn.down { transform: translateY(4px) scale(0.95); box-shadow: 0 1px 0 rgba(29, 34, 51, 0.35); }
+.touch-btn.throttle { color: #fff; background: var(--orange); box-shadow: 0 6px 0 var(--orange-fonce), 0 10px 20px rgba(0, 0, 0, 0.2); }
+.touch-btn.throttle.down { background: #ff7c38; box-shadow: 0 2px 0 var(--orange-fonce); }
+.touch-btn.brake.down { background: #fff; }
+.touch-btn.handbrake { color: var(--encre); }
+.touch-btn.handbrake.down { background: var(--jaune); color: var(--encre); }
+.touch-btn.nitro { color: var(--bleu); }
+.touch-btn.nitro.down { background: var(--bleu); color: #fff; }
+.touch-btn.arrow.down { background: var(--orange); color: #fff; }
+.touch-btn .ti { stroke-width: 2.6; }
+.nitro-ring { inset: -6px; background: conic-gradient(var(--bleu) var(--fill), rgba(255, 255, 255, 0.35) 0); }
+.tb-label { opacity: 1; }
+.touch-mini { border: 0; border-radius: 14px; background: rgba(251, 250, 246, 0.92); color: var(--encre); box-shadow: 0 4px 0 rgba(29, 34, 51, 0.32); }
+.touch-mini:active { background: var(--orange); color: #fff; transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 34, 51, 0.32); }
+.touch-mini .ti { stroke-width: 2.6; }
+.touch-top { top: calc(var(--haut) + 84px); }
+.stick-base { border: 4px solid rgba(251, 250, 246, 0.8); background: rgba(29, 34, 51, 0.28); }
+.stick-knob { background: var(--papier); box-shadow: 0 4px 0 rgba(29, 34, 51, 0.4); }
+.touch-stick.active .stick-knob { background: var(--orange); }
+.rotate-hint { border-radius: var(--rayon); background: var(--papier); color: var(--encre); font: 800 16px/1.25 var(--texte); box-shadow: var(--ombre-carte); }
+.touch-ui .hud-map { border-width: 4px; }
+.touch-ui .speed-value { font-size: 50px; }
+.touch-ui .hud-room { top: calc(var(--haut) + 140px); }
+.install-steps { font-weight: 700; }
+
+/* --- petits écrans --- */
+@media (max-height: 520px) {
+  .menu-label { font-size: 28px; }
+  .wordmark { --cerne: 6px; }
+  .speed-value { font-size: 54px; }
+  .race-timer { font-size: 38px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .home .menu-label { font-size: 27px; }
+  .home .wordmark { font-size: 50px; }
 }

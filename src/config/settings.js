@@ -146,8 +146,8 @@ export const RENDER = {
   toneMapping: 'neutral', // 'neutral' (garde les couleurs vives) | 'aces' | 'agx'
   exposure: 1.0,
   bloom: { strength: 0.55, radius: 0.55, threshold: 1.05 },
-  grade: { lift: '#140a1e', gain: '#fff4ea', saturation: 1.08 },
-  vignette: 0.32,
+  grade: { lift: '#05070b', gain: '#fffaf2', saturation: 1.0 },
+  vignette: 0.16,
 };
 
 /** Options par défaut (réglables dans le menu Options). */

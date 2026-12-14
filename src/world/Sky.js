@@ -1,24 +1,24 @@
-// Ciel de fin de journée : dôme en dégradé orange → rose, soleil bas, brume douce,
+// Ciel de plein jour (DA arcade) : dôme bleu franc qui s'éclaircit vers l'horizon, soleil haut,
+// brume claire,
 // lumière d'ambiance (hémisphère) et une seule lumière qui projette des ombres, centrée
 // sur la voiture. Un anneau de montagnes lointaines ferme l'horizon.
 // Le ciel sert aussi à générer la carte d'environnement (reflets du chrome et du lac).
 
 import * as THREE from 'three';
-import { PALETTE } from '../config/settings.js';
 
 // Direction du soleil (bas sur l'horizon, vers l'ouest-nord-ouest)
 const SUN_AZIMUTH = THREE.MathUtils.degToRad(-62); // 0 = nord (-Z), sens horaire vers l'est
-const SUN_ELEVATION = THREE.MathUtils.degToRad(7);
-const LIGHT_ELEVATION = THREE.MathUtils.degToRad(27); // la lumière est plus haute que le disque, pour mieux éclairer
+const SUN_ELEVATION = THREE.MathUtils.degToRad(40);
+const LIGHT_ELEVATION = THREE.MathUtils.degToRad(42); // la lumière est plus haute que le disque, pour mieux éclairer
 
 export const SKY_COLORS = {
-  zenith: new THREE.Color('#7d6a8f'),
-  upper: new THREE.Color('#d9909a'),
-  rose: new THREE.Color(PALETTE.rose),
-  horizon: new THREE.Color('#F59A5E'),
-  sun: new THREE.Color('#fff0c8'),
-  haze: new THREE.Color('#eea482'),
-  ground: new THREE.Color('#6d5a5a'),
+  zenith: new THREE.Color('#3f8fd8'),
+  upper: new THREE.Color('#79b7ea'),
+  rose: new THREE.Color('#b9dcf3'),
+  horizon: new THREE.Color('#e4f0f6'),
+  sun: new THREE.Color('#fffbef'),
+  haze: new THREE.Color('#d6e6ef'),
+  ground: new THREE.Color('#8f9e86'),
 };
 
 function dirFrom(az, el) {
@@ -42,12 +42,12 @@ export class Sky {
     scene.fog = new THREE.Fog(SKY_COLORS.haze.clone(), quality.fogNear, quality.fogFar);
     scene.background = SKY_COLORS.haze.clone();
 
-    this.hemi = new THREE.HemisphereLight('#ffd9bf', '#4d5a48', 1.35);
+    this.hemi = new THREE.HemisphereLight('#dceaff', '#5f6b4c', 1.05);
     scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#ffc792', 2.7);
+    this.sun = new THREE.DirectionalLight('#fff1dc', 2.35);
     this.sun.target = new THREE.Object3D();
     scene.add(this.sun, this.sun.target);
-    this.fill = new THREE.DirectionalLight('#9fb4ff', 0.35); // contre-jour bleuté discret
+    this.fill = new THREE.DirectionalLight('#bcd6ff', 0.45); // contre-jour bleuté discret
     this.fill.position.copy(this.lightDir).multiplyScalar(-100).setY(60);
     scene.add(this.fill);
     this.setQuality(quality);
@@ -91,10 +91,10 @@ export class Sky {
           }
           // halo et disque du soleil
           float s = max(dot(d, normalize(uSunDir)), 0.0);
-          col += uSun * (pow(s, 7.0) * 0.32 + pow(s, 60.0) * 0.5);
+          col += uSun * (pow(s, 7.0) * 0.18 + pow(s, 60.0) * 0.45);
           col = mix(col, uSun, smoothstep(0.9993, 0.9996, s));
           // léger éclaircissement de l'horizon côté soleil
-          col += vec3(0.08, 0.04, 0.0) * pow(s, 2.0) * (1.0 - smoothstep(0.0, 0.3, abs(h)));
+          col += vec3(0.03, 0.03, 0.02) * pow(s, 2.0) * (1.0 - smoothstep(0.0, 0.3, abs(h)));
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -114,8 +114,8 @@ export class Sky {
     const pos = [];
     const col = [];
     const index = [];
-    const near = SKY_COLORS.haze.clone().lerp(new THREE.Color('#8a7a86'), 0.45);
-    const far = SKY_COLORS.haze.clone().lerp(new THREE.Color('#b98c8c'), 0.25);
+    const near = SKY_COLORS.haze.clone().lerp(new THREE.Color('#6f8a9e'), 0.45);
+    const far = SKY_COLORS.haze.clone().lerp(new THREE.Color('#8fa8bd'), 0.3);
     const layers = [
       { r: 1350, amp: 170, base: 40, color: near, seed: 1.3 },
       { r: 1650, amp: 260, base: 60, color: far, seed: 4.1 },

@@ -180,7 +180,7 @@ export class MapScreen extends Screen {
     // lieux
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `600 ${Math.round(14 * u)}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.font = `${Math.round(14 * u)}px "Lilita One", "Arial Black", sans-serif`;
     for (const p of PLACES) {
       const x = toX(p.x);
       const y = toY(p.z);
@@ -227,7 +227,7 @@ export class MapScreen extends Screen {
       }
     }
     // entrées de course (avec leur nom)
-    ctx.font = `500 ${Math.round(12 * u)}px "Barlow", "Arial", sans-serif`;
+    ctx.font = `800 ${Math.round(12 * u)}px "Nunito", "Arial", sans-serif`;
     for (const m of this.game.race.entries.markers) {
       dot(m.x, m.z, '#F26B3A', 7);
       if (m.label && this.zoom >= 1.6) {

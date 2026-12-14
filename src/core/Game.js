@@ -93,7 +93,7 @@ export class Game {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 2400);
 
-    await document.fonts.load('600 64px "Barlow Condensed"').catch(() => {});
+    await Promise.all([document.fonts.load('600 64px "Barlow Condensed"'), document.fonts.load('64px "Lilita One"')]).catch(() => {});
     this.world = new World(this.scene, this.quality);
     await this.world.build(RAPIER, this.physics, this.renderer, this.saves.data.hiddenCoins, (p, label) => this.onProgress(0.1 + p * 0.8, label));
 
