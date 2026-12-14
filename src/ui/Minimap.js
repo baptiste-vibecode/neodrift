@@ -101,6 +101,7 @@ export class Minimap {
     this.base = renderMapBase(data, structures, BASE);
     this.markers = []; // entrées de course
     this.others = []; // autres joueurs du salon multijoueur
+    this.police = []; // voitures de police en poursuite
     this.target = null; // prochain point de passage
   }
 
@@ -154,6 +155,8 @@ export class Minimap {
     };
     for (const m of this.markers) dot(m.x, m.z, '#F26B3A', 5 * (W / 160), true);
     for (const o of this.others) dot(o.x, o.z, '#8FD3FF', 4.5 * (W / 160), true);
+    const flash = Math.floor(performance.now() / 250) % 2;
+    for (const o of this.police) dot(o.x, o.z, flash ? '#3D7BFF' : '#FF3B3B', 4.5 * (W / 160), true);
     if (this.target) dot(this.target.x, this.target.z, '#F5D94A', 5.5 * (W / 160), true);
     ctx.restore();
 

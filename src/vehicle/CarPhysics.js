@@ -17,6 +17,7 @@ export const GROUPS = {
   OBSTACLE: 4,
   CAR: 8,
   CONE: 16,
+  VEHICLE: 32, // voitures de l'IA (circulation, police)
 };
 /** Encode les groupes Rapier : 16 bits d'appartenance, 16 bits de filtre. */
 export const groups = (member, filter) => ((member & 0xffff) << 16) | (filter & 0xffff);
@@ -89,8 +90,11 @@ export class CarPhysics {
    * @param {number} suspensionLevel  niveau d'amélioration de la suspension (0 à 3)
    * @param {object} env  { surfaceAt(x, z), roadColliders:Set<number> }
    */
-  constructor(RAPIER, world, car, stats, suspensionLevel, env) {
+  constructor(RAPIER, world, car, stats, suspensionLevel, env, opts = {}) {
     this.RAPIER = RAPIER;
+    // groupes de collision de la caisse : joueur par défaut, ou voiture de l'IA
+    this.member = opts.member ?? GROUPS.CAR;
+    this.filter = opts.filter ?? GROUPS.TERRAIN | GROUPS.ROAD | GROUPS.OBSTACLE | GROUPS.CONE | GROUPS.VEHICLE;
     this.world = world;
     this.env = env;
     this.car = car;
@@ -159,7 +163,7 @@ export class CarPhysics {
       .setMassProperties(m, { x: 0, y: -0.22, z: 0 }, { x: ix, y: iy, z: iz }, { x: 0, y: 0, z: 0, w: 1 })
       .setFriction(0.12)
       .setRestitution(0.08)
-      .setCollisionGroups(groups(GROUPS.CAR, GROUPS.TERRAIN | GROUPS.ROAD | GROUPS.OBSTACLE | GROUPS.CONE))
+      .setCollisionGroups(groups(this.member, this.filter))
       .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
     this.collider = this.world.createCollider(desc, this.body);
     this.halfExtents = { x: hx, y: hy, z: hz };

@@ -37,6 +37,7 @@ import { PauseMenu } from '../ui/PauseMenu.js';
 import { MapScreen } from '../ui/MapScreen.js';
 import { installCheats } from './Cheats.js';
 import { Stunts } from '../vehicle/Stunts.js';
+import { CityLife } from '../ai/CityLife.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
 
@@ -172,6 +173,7 @@ export class Game {
     this.ui.onChange(() => this._syncMode());
     installCheats(this);
     this.stunts = new Stunts(this);
+    this.city = new CityLife(this, opts.quality); // circulation, piétons, police
     this.rewards.onReward(({ coins, label }) => {
       // les gains de fin de course et de drift sont montrés ailleurs (résultats, HUD)
       if (this._quietRewards || label === 'Drift') return;
@@ -218,6 +220,7 @@ export class Game {
   _fixedUpdate(dt) {
     this.carPhysics.step(dt, this.race.filterInput(this.input.state));
     this.world.props.breakables.fixedUpdate(dt, this); // objets arrachés juste avant le choc
+    this.city.fixedUpdate(dt);
     if (this.world.ramps.fixedUpdate(this.carPhysics)) {
       // plaque d'accélération
       this.audio.play('checkpoint', { rate: 1.5, volume: 0.7 });
@@ -226,6 +229,7 @@ export class Game {
     }
     this.physics.step(this.events);
     this.carPhysics.afterStep();
+    this.city.afterStep();
     this._checkCrash();
     this.stunts.update(dt);
     const nitroEv = this.carPhysics.events.nitro;
@@ -273,6 +277,7 @@ export class Game {
     }
 
     this.carView.update(this.carPhysics, alpha, dt, input.state);
+    this.city.render(alpha, dt);
     this.multi.update(dt);
     const m = this.carView.model.root;
     const view = this.ui.view;
@@ -587,16 +592,33 @@ export class Game {
   _checkCrash() {
     const car = this.carPhysics;
     let hitObstacle = false;
+    let hitVehicle = -1;
     this.events.drainCollisionEvents((h1, h2, started) => {
       if (!started) return;
       const other = h1 === car.collider.handle ? h2 : h2 === car.collider.handle ? h1 : -1;
       if (other < 0) return;
       if (this.world.roadColliders.has(other) || other === this.world.terrainHandle) return;
+      if (this.city.isVehicle(other)) {
+        hitVehicle = other;
+        return;
+      }
       const c = this.physics.getCollider(other);
       if (c && c.parent() && c.parent().isDynamic()) return; // cônes : pas un choc
       hitObstacle = true;
     });
     const lost = car.lastSpeedBeforeStep - car.speed;
+    if (hitVehicle >= 0) {
+      // choc avec une voiture de la circulation ou de la police
+      const rel = this.city.playerHit(hitVehicle, lost) || 0;
+      if (rel > 4) {
+        const intensity = Math.min(1, rel / 30);
+        this.drift.crash();
+        this.effects.sparks(car.currPos, intensity);
+        this.audio.play('crash', { volume: 0.35 + intensity * 0.6, rate: 0.9 });
+        this.cameraRig.addTrauma(0.2 + intensity * 0.45);
+        this.input.rumble(180, 0.6 * intensity, 0.3 * intensity);
+      }
+    }
     if (hitObstacle && lost > PHYSICS.crashSpeedThreshold) {
       const intensity = Math.min(1, lost / 25);
       this.drift.crash();

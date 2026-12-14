@@ -33,6 +33,8 @@ export class HUD {
     this.speedValue = h('span.speed-value', '0');
     this.gearValue = h('span.gear-value', 'N');
     this.nitroFill = h('i.nitro-fill');
+    this.stars = Array.from({ length: 5 }, () => h('span.star', '★'));
+    this.starsEl = h('div.hud-wanted', { 'aria-label': 'Niveau de recherche' }, this.stars);
     this.nitroBar = h('div.nitro', { title: 'Nitro (Maj)' }, h('span.nitro-label', 'Nitro'), h('span.nitro-track', this.nitroFill));
     this.dashes = Array.from({ length: DASHES }, (_, i) => h('i', { style: { height: `${8 + i * 1.6}px` } }));
     this.coinValue = h('span', '0');
@@ -56,6 +58,7 @@ export class HUD {
     return h(
       'div.hud',
       h('div.hud-coins', coinIcon(18), this.coinValue, this.coinPop),
+      this.starsEl,
       this.racePanel,
       this.roomChip,
       this.driftBox,
@@ -127,6 +130,14 @@ export class HUD {
     this.center.replaceChildren(h('div.stunt', lines));
     clearTimeout(this._bigTimer);
     this._bigTimer = setTimeout(() => this.center.replaceChildren(), 2600);
+  }
+
+  /** Niveau de recherche en hausse. */
+  wanted(stars, reason) {
+    this.starsEl.classList.remove('bump');
+    void this.starsEl.offsetWidth;
+    this.starsEl.classList.add('bump');
+    if (reason) this.game.ui.toast?.(`${reason} : ${stars} étoile${stars > 1 ? 's' : ''}`);
   }
 
   /** Rappel des commandes en l'air (les deux premiers sauts). */
@@ -265,6 +276,18 @@ export class HUD {
     const n = m.connected ? m.room.players.length : 0;
     this._set('room', this.roomChip, m.connected ? `Salon ${m.code}  ·  ${n} pilote${n > 1 ? 's' : ''}` : '');
     this.minimap.others = m.connected ? m.remote.positions() : [];
+    this.minimap.police = g.city ? g.city.police.positions() : [];
+
+    // étoiles de recherche (elles clignotent quand la police a perdu la trace)
+    const police = g.city?.police;
+    const lvl = police ? police.stars : 0;
+    const wantedKey = `${lvl}${police?.searching ? 's' : ''}`;
+    if (this.cache.wanted !== wantedKey) {
+      this.cache.wanted = wantedKey;
+      this.stars.forEach((st, i) => st.classList.toggle('on', i < lvl));
+      this.starsEl.classList.toggle('show', lvl > 0);
+      this.starsEl.classList.toggle('searching', Boolean(police?.searching));
+    }
 
     // mini-carte (avant de la voiture vers le haut)
     const p = car.currPos;

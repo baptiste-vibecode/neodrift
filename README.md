@@ -290,6 +290,22 @@ rapportent des NeoCoins (`src/vehicle/Stunts.js`).
 Mesures sur la version construite : environ 6 Mo au total (1,9 Mo transférés grâce à la compression),
 jeu prêt en moins d'une seconde en local, entre 80 et 180 appels de dessin par image selon la zone et la qualité.
 
+### Circulation, piétons et police
+
+En balade libre (et en multijoueur), la ville vit : des voitures conduites par une IA roulent sur
+la voie de droite, tournent aux carrefours, ralentissent dans les virages, gardent leurs distances
+et freinent derrière toi. Des piétons marchent sur les trottoirs du village et de la zone
+industrielle ; ils s'écartent d'un bond quand tu fonces sur eux (pas toujours à temps).
+
+Renverser un piéton, emboutir une voiture sous les yeux de la police ou percuter une voiture de
+police te donne des **étoiles** (jusqu'à 5, sous les NeoCoins). Chaque étoile fait venir une
+voiture de police de plus, plus agressive (gyrophares, sirène, nitro). Pour t'en sortir, sors de
+leur champ de vision : les étoiles clignotent pendant qu'ils te cherchent, puis la poursuite
+s'arrête. Si tu t'arrêtes à côté d'un policier, tu es arrêté et payes une amende (75 NeoCoins par
+étoile). Pendant les courses chronométrées, circulation, piétons et police sont
+retirés pour que les temps restent comparables. Code : `src/ai/` (`Traffic.js`, `Police.js`,
+`Pedestrians.js`, `RoadNet.js` pour le réseau de routes).
+
 ## Organisation du code
 
 ```
@@ -300,6 +316,7 @@ src/core/                boucle de jeu, rendu, entrées, son, caméra, qualité 
 src/world/               relief, routes, décor, ciel, NeoCoins cachés
 src/vehicle/             modèles des voitures, physique (Rapier), drift, effets
 src/race/                courses, portes, fantôme
+src/ai/                  circulation, piétons, police et niveau de recherche
 src/economy/             porte-monnaie, gains, boutique, garage
 src/save/                sauvegarde locale et code d'export
 src/net/                 classement en ligne, règles de pseudo, multijoueur (salons, voitures des autres)
