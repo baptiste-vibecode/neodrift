@@ -35,6 +35,7 @@ import { LeaderboardScreen } from '../ui/LeaderboardScreen.js';
 import { OptionsScreen } from '../ui/OptionsScreen.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { MapScreen } from '../ui/MapScreen.js';
+import { installCheats } from './Cheats.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
 
@@ -168,6 +169,7 @@ export class Game {
     };
     for (const [name, Cls] of Object.entries(screens)) this.ui.register(name, new Cls(this.ui));
     this.ui.onChange(() => this._syncMode());
+    installCheats(this);
     this.rewards.onReward(({ coins, label }) => {
       // les gains de fin de course et de drift sont montrés ailleurs (résultats, HUD)
       if (this._quietRewards || label === 'Drift') return;
