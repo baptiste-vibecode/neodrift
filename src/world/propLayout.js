@@ -11,6 +11,7 @@
 // chalets du col, parc éolien du plateau est, zone industrielle, plaine de sable (tribune, tour),
 // panneaux le long de la voie rapide, poteaux et pylônes électriques, maisons isolées.
 
+import { RAMPS, rampCorridor, inRampCorridor } from './rampData.js';
 import { WORLD } from '../config/settings.js';
 import { createRng, fbm, smoothstep } from '../utils/math.js';
 import { lakeFactor, SAND_PLAIN, PADS } from './heightmap.js';
@@ -201,6 +202,15 @@ export function buildPropLayout(data, decorDensity = 1) {
   const obstacles = []; // { x, z, r, kind } pour les tests de placement
   const rects = new RectIndex();
   const roadById = new Map(data.roads.map((r) => [r.id, r]));
+
+  // Rampes de saut : la rampe et ses couloirs d'élan et de réception restent dégagés
+  for (const r of RAMPS) {
+    const pts = rampCorridor(r);
+    rects.add({ pts, asset: 'ramp' });
+    const [dx, dz] = r.dir;
+    const l = Math.hypot(dx, dz);
+    for (let s = 0; s <= r.length; s += r.width) obstacles.push({ x: r.x + (dx / l) * s, z: r.z + (dz / l) * s, r: r.width / 2 + 1, kind: 'ramp' });
+  }
 
   // --- Outils de placement -----------------------------------------------------------------------
 
@@ -825,6 +835,11 @@ export function buildPropLayout(data, decorDensity = 1) {
   // Ancienne interface : liste des bâtiments (pour les outils qui en ont besoin)
   const buildings = structures.filter((s) => !KIT_SPECS[s.asset].small);
   const count = (a) => structures.filter((s) => s.asset === a).length;
+  // rien ne pousse dans les couloirs des rampes
+  for (const list of [trees, rocks, bushes]) {
+    for (let k = list.length - 1; k >= 0; k--) if (inRampCorridor(list[k].x, list[k].z, 2.5)) list.splice(k, 1);
+  }
+
   return {
     structures,
     buildings,

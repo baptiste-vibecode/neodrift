@@ -7,6 +7,7 @@ import { Roads } from './Roads.js';
 import { RoadDressing } from './RoadDressing.js';
 import { Props } from './Props.js';
 import { loadWorldKit } from './kit.js';
+import { Ramps } from './Ramps.js';
 import { Sky } from './Sky.js';
 import { Collectibles } from './Collectibles.js';
 import { WORLD } from '../config/settings.js';
@@ -49,6 +50,10 @@ export class World {
     this.props = new Props(this.data, this.quality);
     this.scene.add(this.props.group);
     this.props.createColliders(RAPIER, physics);
+    // rampes de saut (comptent comme de la route : pas de « choc » en roulant dessus)
+    this.ramps = new Ramps(this.data);
+    this.scene.add(this.ramps.group);
+    for (const h of this.ramps.createColliders(RAPIER, physics, [...this.roadColliders])) this.roadColliders.add(h);
     onProgress(0.85, 'Coucher de soleil…');
     await nextFrame();
     this.sky = new Sky(this.scene, this.quality);
@@ -98,6 +103,7 @@ export class World {
     this.elapsed += dt;
     this.sky.update(cameraPos, carPos);
     this.props.update(dt, cameraPos);
+    this.ramps.update(dt);
     this.terrain.update(this.elapsed);
     this.dressing.update(this.elapsed);
     return this.collectibles.update(dt, carPos);

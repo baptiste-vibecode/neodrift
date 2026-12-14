@@ -26,6 +26,12 @@ les sons et la musique sont fabriqués par le code ; les polices Barlow (licence
 | Klaxon | H | X / Carré | — |
 | Pause | Échap ou P | Start | Bouton pause |
 | Carte complète | M | Select / Share | Toucher la mini-carte |
+| En l'air : salto avant / arrière | Z / S | Gâchettes | Pédales |
+| En l'air : rotation à plat | Q / D | Stick gauche | Stick |
+| En l'air : tonneau | Espace + Q / D | A + stick | Frein à main + stick |
+
+En l'air, une touche déjà enfoncée au décollage (l'accélérateur sur la rampe) ne compte qu'après
+avoir été relâchée : on ne part pas en salto par accident.
 
 Dans les menus : flèches, stick ou croix directionnelle pour se déplacer, Entrée ou A pour valider,
 Échap ou B pour revenir.
@@ -199,6 +205,7 @@ appareil, **Options** → **Importer** et coller le code. Le code est compressé
 | Drift | 1 par tranche de 1 000 points, 150 par heure de jeu au plus |
 | NeoCoin caché (30 sur la carte) | 25, plus 500 pour les avoir tous |
 | Défi du jour | 100 |
+| Cascade (saut d'au moins 0,9 s, atterri sur les roues) | selon le temps en l'air, la distance et les figures, 120 au plus |
 | Classement : Top 50 / 10 / 3 / 1er (une fois par palier et par course) | 25 / 75 / 150 / 300 |
 
 On les dépense dans la **Boutique** (voitures : Vandal 1 500, Titan 2 500, Kaze 4 000, Nova GT 10 000 ;
@@ -251,6 +258,16 @@ Les petits objets (lampadaires, clôtures, barrières, poubelles, bancs, panneau
 bottes de foin, jeunes arbres…) sont cassables : touchés doucement, ils restent des obstacles ;
 percutés assez vite, ils sont arrachés et tombent avec la physique, puis réapparaissent hors de vue
 (`src/world/Breakables.js`, masses et vitesses dans `BREAKABLE` de `kitSpecs.js`).
+
+### Tremplins et cascades
+
+Cinq tremplins (triangles jaunes sur la carte) : quatre petits (plaine de sable, ferme, zone
+industrielle) et le **Saut du lac**, une rampe de 11,6 m sur la rive sud précédée d'une plaque
+d'accélération, qui envoie la voiture à environ 260 m, de l'autre côté de l'eau. Emplacements et
+profils dans `src/world/rampData.js` ; les couloirs d'élan et de réception sont gardés libres
+d'arbres et de rochers, et une dalle en pente douce gomme la marche des routes traversées
+(`src/world/Ramps.js`). En vol, les saltos, rotations et tonneaux sont comptés à l'atterrissage et
+rapportent des NeoCoins (`src/vehicle/Stunts.js`).
 
 ## Vérifications
 

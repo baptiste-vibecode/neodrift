@@ -7,6 +7,7 @@ import { Screen } from './UIManager.js';
 import { h } from './dom.js';
 import { renderMapBase } from './Minimap.js';
 import { LANDMARKS } from '../world/propLayout.js';
+import { RAMPS } from '../world/rampData.js';
 
 const BASE = 2048;
 const PLACES = [
@@ -68,6 +69,7 @@ export class MapScreen extends Screen {
           'div.map-legend',
           h('span.legend-item', h('i.lg-player'), 'Toi'),
           h('span.legend-item', h('i.lg-race'), 'Départ de course'),
+          h('span.legend-item', h('i.lg-ramp'), 'Tremplin'),
           h('span.legend-item', h('i.lg-other'), 'Autres pilotes'),
           h('span.legend-item', h('i.lg-target'), 'Prochain point'),
         ),
@@ -198,6 +200,32 @@ export class MapScreen extends Screen {
       ctx.strokeStyle = '#111111';
       ctx.stroke();
     };
+    // rampes de saut : triangle jaune pointé dans le sens du saut
+    for (const r of RAMPS) {
+      const l = Math.hypot(r.dir[0], r.dir[1]);
+      const dx = r.dir[0] / l;
+      const dz = r.dir[1] / l;
+      const cx = toX(r.x + (dx * r.length) / 2);
+      const cy = toY(r.z + (dz * r.length) / 2);
+      const k = (r.mega ? 10 : 7) * u;
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * k * 1.2, cy + dz * k * 1.2);
+      ctx.lineTo(cx - dx * k * 0.8 - dz * k, cy - dz * k * 0.8 + dx * k);
+      ctx.lineTo(cx - dx * k * 0.8 + dz * k, cy - dz * k * 0.8 - dx * k);
+      ctx.closePath();
+      ctx.fillStyle = '#F5D94A';
+      ctx.fill();
+      ctx.lineWidth = 2 * u;
+      ctx.strokeStyle = '#111111';
+      ctx.stroke();
+      if (r.mega && this.zoom >= 1.2) {
+        ctx.lineWidth = 3 * u;
+        ctx.strokeStyle = 'rgba(17,17,17,0.8)';
+        ctx.strokeText(r.label, cx, cy + 18 * u);
+        ctx.fillStyle = '#F5D94A';
+        ctx.fillText(r.label, cx, cy + 18 * u);
+      }
+    }
     // entrées de course (avec leur nom)
     ctx.font = `500 ${Math.round(12 * u)}px "Barlow", "Arial", sans-serif`;
     for (const m of this.game.race.entries.markers) {

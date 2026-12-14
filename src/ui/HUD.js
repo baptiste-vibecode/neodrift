@@ -117,6 +117,32 @@ export class HUD {
     this.driftNote.classList.add('show');
   }
 
+  /** Annonce d'une cascade à l'atterrissage. */
+  stunt(title, detail, coins, kind) {
+    const lines = [h(`span.stunt-title.${kind}`, title)];
+    if (detail) lines.push(h('span.stunt-detail', detail));
+    if (coins) lines.push(h('span.stunt-coins', `+${coins} NeoCoins`));
+    this.center.replaceChildren(h('div.stunt', lines));
+    clearTimeout(this._bigTimer);
+    this._bigTimer = setTimeout(() => this.center.replaceChildren(), 2600);
+  }
+
+  /** Rappel des commandes en l'air (les deux premiers sauts). */
+  airHint() {
+    const touch = this.game.input.lastDevice === 'touch';
+    const pad = this.game.input.lastDevice === 'gamepad';
+    this.hint.textContent = touch
+      ? 'En l’air : pédales pour les saltos, direction pour tourner, frein à main + direction pour un tonneau'
+      : pad
+        ? 'En l’air : gâchettes pour les saltos, stick pour tourner, A + stick pour un tonneau'
+        : 'En l’air : Z / S saltos · Q / D rotation · Espace + Q / D tonneau';
+    this.hint.classList.add('show');
+    clearTimeout(this._hintTimer);
+    this._hintTimer = setTimeout(() => {
+      if (!this.cache.zoneShown) this.hint.classList.remove('show');
+    }, 3500);
+  }
+
   _big(text, kind, duration = 0) {
     this.center.replaceChildren(h(`span.big.${kind}`, text));
     clearTimeout(this._bigTimer);

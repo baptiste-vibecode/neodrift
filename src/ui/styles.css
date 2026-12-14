@@ -510,9 +510,18 @@ button:disabled { cursor: default; }
 .lg-race { background: var(--orange); }
 .lg-other { background: #8fd3ff; }
 .lg-target { background: var(--jaune); }
+.legend-item i.lg-ramp { background: var(--jaune); border: 0; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .map-controls { position: absolute; right: var(--droite); bottom: var(--bas); display: flex; gap: 8px; }
 .map-btn { min-width: 44px; height: 44px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 4px; background: var(--panneau-fort); color: var(--blanc); font: 500 20px/1 var(--display); cursor: pointer; }
 .map-btn:hover, .map-btn:focus-visible { border-color: var(--orange); outline: none; }
 .map-btn-wide { font-size: 18px; }
 .map-help { position: absolute; left: 50%; bottom: var(--bas); transform: translateX(-50%); margin: 0 0 12px; font-size: 13px; color: var(--texte-3); pointer-events: none; white-space: nowrap; }
 @media (max-width: 720px) { .map-help { display: none; } .map-legend { font-size: 12px; } }
+
+/* Cascades */
+.stunt { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; animation: big-in 0.4s cubic-bezier(.2,.7,.2,1); }
+.stunt-title { font: 400 clamp(36px, 5.5vw, 68px)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.stunt-title.trick { color: var(--jaune); }
+.stunt-title.fail { color: var(--retard); }
+.stunt-detail { font: 500 clamp(15px, 1.6vw, 19px)/1.2 var(--texte); color: var(--texte-2); }
+.stunt-coins { font: 600 clamp(16px, 1.8vw, 21px)/1.2 var(--display); color: var(--jaune); }

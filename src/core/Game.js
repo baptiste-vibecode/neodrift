@@ -36,6 +36,7 @@ import { OptionsScreen } from '../ui/OptionsScreen.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { MapScreen } from '../ui/MapScreen.js';
 import { installCheats } from './Cheats.js';
+import { Stunts } from '../vehicle/Stunts.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
 
@@ -170,6 +171,7 @@ export class Game {
     for (const [name, Cls] of Object.entries(screens)) this.ui.register(name, new Cls(this.ui));
     this.ui.onChange(() => this._syncMode());
     installCheats(this);
+    this.stunts = new Stunts(this);
     this.rewards.onReward(({ coins, label }) => {
       // les gains de fin de course et de drift sont montrés ailleurs (résultats, HUD)
       if (this._quietRewards || label === 'Drift') return;
@@ -216,9 +218,16 @@ export class Game {
   _fixedUpdate(dt) {
     this.carPhysics.step(dt, this.race.filterInput(this.input.state));
     this.world.props.breakables.fixedUpdate(dt, this); // objets arrachés juste avant le choc
+    if (this.world.ramps.fixedUpdate(this.carPhysics)) {
+      // plaque d'accélération
+      this.audio.play('checkpoint', { rate: 1.5, volume: 0.7 });
+      this.cameraRig.addTrauma(0.15);
+      this.input.rumble(220, 0.4, 0.5);
+    }
     this.physics.step(this.events);
     this.carPhysics.afterStep();
     this._checkCrash();
+    this.stunts.update(dt);
     this.drift.update(dt, this.carPhysics);
     this.rewards.tick(dt, this.carPhysics.speed * dt);
     this.race.fixedUpdate(dt);
@@ -610,5 +619,6 @@ export class Game {
     this.cameraRig.snap();
     this.drift.crash();
     this.effects.lastPoints = [null, null, null, null];
+    this.stunts.reset();
   }
 }

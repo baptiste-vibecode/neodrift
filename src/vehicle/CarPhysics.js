@@ -34,6 +34,10 @@ const TUNING = {
   reverseSpeed: 12, // m/s
   rollResistance: 0.012,
   aeroDrag: 0.3, // N/(m/s)²
+  airControlDelay: 0.12, // s en l'air avant que le pilote puisse orienter la voiture
+  airControlAccel: 7.5, // rad/s² d'accélération angulaire en l'air
+  airControlMaxSpin: 6.5, // rad/s maximum
+  airSpinDamping: 1.6, // amortissement de la rotation en l'air sans commande (1/s)
   downforce: 1.6, // N/(m/s)²
   lateralStiffness: 0.92, // part de la glisse latérale annulée par pas (1 = rail)
   frontGripBias: 1.06,
@@ -485,11 +489,49 @@ export class CarPhysics {
     const drag = TUNING.aeroDrag * speed * dt;
     body.applyImpulse({ x: -lv.x * drag, y: 0, z: -lv.z * drag }, true);
 
-    // --- En l'air : stabilisation douce pour retomber sur les roues
+    // --- En l'air : contrôle de l'orientation (cascades), sinon stabilisation douce
+    //   Z / gâchette droite : piqué (salto avant) ; S / gâchette gauche : cabré (salto arrière)
+    //   Q / D : rotation à plat ; frein à main + Q / D : tonneau
+    //   Une commande déjà tenue au décollage (accélérateur sur la rampe) ne compte qu'une fois relâchée.
     if (grounded === 0) {
+      if (this.airTime === 0) this._airLatch = { pitch: Math.abs(input.throttle - input.brake) > 0.1, steer: Math.abs(input.steer) > 0.1 };
       this.airTime += dt;
-      _v.crossVectors(_up, WORLD_UP).multiplyScalar(this.mass * 1.6 * dt);
-      body.applyTorqueImpulse({ x: _v.x, y: _v.y, z: _v.z }, true);
+      const latch = this._airLatch;
+      if (latch.pitch && Math.abs(input.throttle - input.brake) < 0.1) latch.pitch = false;
+      if (latch.steer && Math.abs(input.steer) < 0.1) latch.steer = false;
+      const ctrl = this.airTime > TUNING.airControlDelay;
+      const pitchIn = ctrl && !latch.pitch ? input.throttle - input.brake : 0;
+      const steerIn = ctrl && !latch.steer ? input.steer : 0;
+      if (pitchIn || steerIn) {
+        const w = body.angvel();
+        const a = TUNING.airControlAccel * dt;
+        const roll = input.handbrake;
+        // nez vers le bas = rotation négative autour de l'axe droit de la voiture
+        let wx = w.x - _right.x * pitchIn * a;
+        let wy = w.y - _right.y * pitchIn * a;
+        let wz = w.z - _right.z * pitchIn * a;
+        if (roll) {
+          wx += _fwd.x * steerIn * a;
+          wy += _fwd.y * steerIn * a;
+          wz += _fwd.z * steerIn * a;
+        } else {
+          wx -= _up.x * steerIn * a;
+          wy -= _up.y * steerIn * a;
+          wz -= _up.z * steerIn * a;
+        }
+        const len = Math.hypot(wx, wy, wz);
+        const k = len > TUNING.airControlMaxSpin ? TUNING.airControlMaxSpin / len : 1;
+        body.setAngvel({ x: wx * k, y: wy * k, z: wz * k }, true);
+      } else {
+        if (ctrl) {
+          // commandes relâchées : la rotation s'amortit (la voiture finit la figure sans tourner sans fin)
+          const w = body.angvel();
+          const k = Math.exp(-TUNING.airSpinDamping * dt);
+          body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true);
+        }
+        _v.crossVectors(_up, WORLD_UP).multiplyScalar(this.mass * 1.6 * dt);
+        body.applyTorqueImpulse({ x: _v.x, y: _v.y, z: _v.z }, true);
+      }
     } else {
       if (this.airTime > 0.35) this.events.landed = this.airTime;
       this.airTime = 0;
