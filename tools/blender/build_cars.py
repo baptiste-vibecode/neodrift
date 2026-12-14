@@ -395,7 +395,9 @@ def export_car(cid, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, f'{cid}.glb')
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True, export_yup=True,
-                              export_normals=True, export_texcoords=False, export_materials='EXPORT', export_extras=False)
+                              export_normals=True, export_texcoords=False, export_materials='EXPORT', export_extras=False,
+                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                              export_draco_position_quantization=14, export_draco_normal_quantization=10)
     tris = sum(len(p.vertices) - 2 for p in joined.data.polygons)
     return {'car': cid, 'tris': tris, 'kb': round(os.path.getsize(path) / 1024)}
 

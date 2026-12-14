@@ -4,6 +4,9 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   // Chemins relatifs : le jeu marche aussi bien à la racine d'un domaine que dans un sous-dossier
   base: './',
+  // version des fichiers 3D : change à chaque build, pour que le jeu installé (cache du service
+  // worker) récupère tout de suite les nouveaux modèles au lieu de réafficher les anciens
+  define: { __ASSET_VERSION__: JSON.stringify(Date.now().toString(36)) },
   server: {
     port: 5173,
     host: true,

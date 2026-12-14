@@ -459,6 +459,29 @@ export function surfaceAt(data, x, z) {
 }
 
 /**
+ * Hauteur d'un sommet du relief simplifié (niveaux de détail lointains, un sommet toutes les
+ * `step` cellules). Près d'une route, on prend le point le plus bas des alentours : un grand
+ * triangle ne peut alors jamais passer au-dessus de la chaussée (sinon l'herbe « recouvre » la route
+ * au loin). Ailleurs, la hauteur reste celle du relief.
+ */
+export function coarseHeight(data, ix, iz, step) {
+  const { S, cell, half, heights } = data;
+  const h = heights[iz * S + ix];
+  if (step < 3) return h;
+  const x = -half + ix * cell;
+  const z = -half + iz * cell;
+  if (!nearestRoad(data, x, z, step * cell * 1.5 + 12)) return h;
+  let m = h;
+  for (let j = Math.max(0, iz - step); j <= Math.min(S - 1, iz + step); j++) {
+    for (let i = Math.max(0, ix - step); i <= Math.min(S - 1, ix + step); i++) {
+      const v = heights[j * S + i];
+      if (v < m) m = v;
+    }
+  }
+  return m;
+}
+
+/**
  * Point de route le plus proche. Renvoie { road, index, d, x, y, z, dx, dz } ou null.
  * Utilisé pour replacer la voiture et savoir si un point est sur la chaussée.
  */

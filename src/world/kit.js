@@ -17,7 +17,7 @@ const DARK_WINDOW = { glass: new THREE.Color('#2C3442'), glassB: new THREE.Color
 export async function loadWorldKit() {
   if (parts.size) return true;
   try {
-    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/world/kit.glb`);
+    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/world/kit.glb?v=${__ASSET_VERSION__}`);
     for (const root of gltf.scene.children) {
       const list = [];
       root.traverse((o) => {

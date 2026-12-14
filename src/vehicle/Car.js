@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { findCosmetic } from '../config/cosmetics.js';
 
 /**
@@ -52,11 +53,13 @@ const templates = {};
 
 /** Charge les carrosseries ; une voiture dont le modèle manque garde sa version construite dans le code. */
 export async function loadCarModels(ids) {
-  const loader = new GLTFLoader();
+  // modèles compressés (Draco) : décodeur WebAssembly copié dans public/draco
+  const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`).setDecoderConfig({ type: 'wasm' });
+  const loader = new GLTFLoader().setDRACOLoader(draco);
   await Promise.all(
     ids.map(async (id) => {
       try {
-        const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/cars/${id}.glb`);
+        const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/cars/${id}.glb?v=${__ASSET_VERSION__}`);
         gltf.scene.updateMatrixWorld(true);
         const parts = [];
         gltf.scene.traverse((o) => {
@@ -72,6 +75,7 @@ export async function loadCarModels(ids) {
       }
     }),
   );
+  draco.dispose(); // libère le décodeur (ses travailleurs) une fois tout chargé
 }
 
 // Matériaux partagés (créés une fois)

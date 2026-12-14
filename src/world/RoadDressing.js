@@ -178,6 +178,9 @@ export class RoadDressing {
       const x = road.xs[i] + f.rx * side * o + f.dx * along;
       const z = road.zs[i] + f.rz * side * o + f.dz * along;
       if (this.data.surfaceAt(x, z) !== 'grass') continue;
+      // pas sur une autre chaussée ni un trottoir (croisements, rues de village)
+      const near = this.data.nearestRoad(x, z, 12);
+      if (near && near.d < near.road.width / 2 + (near.road.def.kind === 'street' ? 3.4 : 1.7)) continue;
       const y = this.data.heightAt(x, z);
       if (y < road.ys[i] - 4) continue; // pas au fond d'un ravin
       out.push({ x, y, z, s: 0.8 + rng() * 0.6, r: rng() * Math.PI * 2, flower: rng() < CFG.flowerShare ? Math.floor(rng() * 3) : -1 });

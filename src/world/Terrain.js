@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { WORLD } from '../config/settings.js';
-import { SURFACE } from './heightmap.js';
+import { SURFACE, coarseHeight } from './heightmap.js';
 import { FIELDS, PAVED } from './propLayout.js';
 import { fbm } from '../utils/math.js';
 import { GROUPS, groups } from '../vehicle/CarPhysics.js';
@@ -157,7 +157,7 @@ export class Terrain {
     const put = (ix, iz, drop) => {
       const i = iz * S + ix;
       pos[v * 3] = -half + ix * cell;
-      pos[v * 3 + 1] = heights[i] - drop;
+      pos[v * 3 + 1] = (step >= 3 ? coarseHeight(this.data, ix, iz, step) : heights[i]) - drop;
       pos[v * 3 + 2] = -half + iz * cell;
       col[v * 3] = this.colors[i * 3];
       col[v * 3 + 1] = this.colors[i * 3 + 1];

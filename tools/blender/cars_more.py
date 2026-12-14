@@ -451,10 +451,10 @@ RONIN = dict(
 
 def furia(c, K):
     F, R = c.front, c.rear
-    D = (-0.4, -1, -0.8)
-    c.front_pair('headlight', [(0.44, 0.37), (0.88, 0.43), (0.95, 0.50), (0.56, 0.47)], 'lamp', D=D)
-    c.pair_strip('drl', [(0.50, F + 0.4, 0.41), (0.70, F + 0.4, 0.445), (0.90, F + 0.4, 0.475)], 0.016, D, 'light_head', [c.Tb], offset=0.011)
-    c.pair_strip('drl', [(0.70, F + 0.4, 0.445), (0.80, F + 0.4, 0.40)], 0.016, D, 'light_head', [c.Tb], offset=0.011)
+    D = (-0.3, -1, -0.35)
+    c.front_pair('headlight', [(0.44, 0.37), (0.88, 0.43), (0.95, 0.50), (0.56, 0.47)], 'lamp', D=D, reach=3.0)
+    c.pair_strip('drl', [(0.50, F + 0.4, 0.41), (0.70, F + 0.4, 0.445), (0.90, F + 0.4, 0.475)], 0.016, D, 'light_head', [c.Tb], offset=0.011, reach=3.0)
+    c.pair_strip('drl', [(0.70, F + 0.4, 0.445), (0.80, F + 0.4, 0.40)], 0.016, D, 'light_head', [c.Tb], offset=0.011, reach=3.0)
     c.front_pair('intake', [(0.36, 0.11), (0.92, 0.13), (0.96, 0.33), (0.48, 0.33)], 'trim', D=(-0.35, -1, 0))
     for x in (0.55, 0.72):
         c.pair_strip('intake_blade', [(x, F + 0.4, 0.13), (x + 0.05, F + 0.4, 0.32)], 0.025, (-0.35, -1, 0), 'carbon', [c.Tb], offset=0.01)
