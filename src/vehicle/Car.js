@@ -90,6 +90,13 @@ function sharedMaterials() {
     trimSmooth: new THREE.MeshStandardMaterial({ color: '#141417', roughness: 0.55, metalness: 0.2 }),
     stripe: new THREE.MeshPhysicalMaterial({ color: '#f2efe8', roughness: 0.35, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }),
     accent: new THREE.MeshPhysicalMaterial({ color: '#F26B3A', roughness: 0.3, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
+    // rôles ajoutés par les modèles Blender détaillés
+    carbon: new THREE.MeshPhysicalMaterial({ color: '#1a1b1f', roughness: 0.35, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    lamp: new THREE.MeshPhysicalMaterial({ color: '#0d1118', roughness: 0.08, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.02 }),
+    amber: new THREE.MeshStandardMaterial({ color: '#7a3a05', emissive: '#ff9a1f', emissiveIntensity: 1.2, roughness: 0.35 }),
+    tireSmooth: new THREE.MeshStandardMaterial({ color: '#17171a', roughness: 0.92, metalness: 0 }),
+    brakeDisc: new THREE.MeshStandardMaterial({ color: '#6d6f75', roughness: 0.45, metalness: 0.9 }),
+    caliper: new THREE.MeshStandardMaterial({ color: '#d8432a', roughness: 0.4, metalness: 0.3 }),
     shadow: null,
   };
   // Ombre de contact (utilisée quand les ombres temps réel sont désactivées)
@@ -161,29 +168,103 @@ function box(w, h, d, mat, x, y, z) {
   return m;
 }
 
-/** Roue : pneu + jante (forme selon le cosmétique). */
+// Géométries de roue partagées par (rayon, largeur, jante) : construites une fois, jamais libérées
+const wheelGeoCache = new Map();
+
+/** Géométries d'une roue (axe X, face extérieure vers +X). */
+function wheelGeometries(radius, width, spokes) {
+  const key = `${radius.toFixed(3)}|${width.toFixed(3)}|${spokes}`;
+  if (wheelGeoCache.has(key)) return wheelGeoCache.get(key);
+  const r = radius;
+  const w = width;
+  const lathe = (pts, seg) => {
+    const g = new THREE.LatheGeometry(pts.map(([rad, y]) => new THREE.Vector2(rad, y)), seg);
+    g.rotateZ(-Math.PI / 2); // axe de révolution Y → X
+    return g;
+  };
+  // Pneu : flancs arrondis, bande de roulement légèrement bombée
+  const tire = lathe(
+    [
+      [0.7 * r, -w / 2],
+      [0.9 * r, -w / 2],
+      [0.975 * r, -0.44 * w],
+      [r, -0.3 * w],
+      [r, 0.3 * w],
+      [0.975 * r, 0.44 * w],
+      [0.9 * r, w / 2],
+      [0.7 * r, w / 2],
+    ],
+    28,
+  );
+  // Jante : fût, rebord poli, voile en retrait
+  const parts = [
+    lathe(
+      [
+        [0.69 * r, -0.42 * w],
+        [0.69 * r, 0.36 * w],
+        [0.73 * r, 0.42 * w],
+        [0.7 * r, 0.47 * w],
+        [0.66 * r, 0.44 * w],
+        [0.66 * r, 0.2 * w],
+      ],
+      28,
+    ),
+  ];
+  const face = 0.24 * w; // plan des branches, en retrait du rebord
+  const hub = new THREE.CylinderGeometry(0.17 * r, 0.2 * r, 0.12 * w, 12);
+  hub.rotateZ(-Math.PI / 2);
+  hub.translate(face + 0.04 * w, 0, 0);
+  parts.push(hub);
+  if (spokes === 0) {
+    // jante pleine (« aéro ») légèrement bombée
+    parts.push(lathe([[0.66 * r, face - 0.02 * w], [0.45 * r, face + 0.03 * w], [0.18 * r, face + 0.05 * w], [0, face + 0.05 * w]], 28));
+  } else {
+    const thin = spokes > 6;
+    for (let i = 0; i < spokes; i++) {
+      const len = 0.52 * r;
+      const sp = new THREE.BoxGeometry(0.07 * w, len, (thin ? 0.075 : 0.13) * r);
+      sp.translate(face, 0.15 * r + len / 2, 0);
+      sp.rotateX((i / spokes) * Math.PI * 2);
+      parts.push(sp);
+    }
+  }
+  for (const g of parts) for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+  const rim = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+  // Fond de jante sombre (cache l'intérieur) et disque de frein
+  const back = new THREE.CylinderGeometry(0.66 * r, 0.66 * r, 0.02, 24);
+  back.rotateZ(-Math.PI / 2);
+  back.translate(-0.3 * w, 0, 0);
+  const disc = new THREE.CylinderGeometry(0.55 * r, 0.55 * r, 0.03, 24);
+  disc.rotateZ(-Math.PI / 2);
+  disc.translate(0.02 * w, 0, 0);
+  const caliper = new THREE.BoxGeometry(0.09, 0.3 * r, 0.24 * r);
+  caliper.translate(0.06 * w, 0.48 * r, 0);
+  caliper.rotateX(-0.6);
+  const geos = { tire, rim, back, disc, caliper };
+  wheelGeoCache.set(key, geos);
+  return geos;
+}
+
+/** Roue : pneu, jante (forme selon le cosmétique), frein. */
 function buildWheel(radius, width, rimId, mats) {
   const rim = findCosmetic('rims', rimId) || findCosmetic('rims', 'r-classic');
+  const g = wheelGeometries(radius, width, rim.spokes);
   const group = new THREE.Group();
   const spin = new THREE.Group(); // tourne avec la vitesse
   group.add(spin);
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 12), mats.tire);
-  tire.rotation.z = Math.PI / 2;
-  spin.add(tire);
-  const rimMat = new THREE.MeshStandardMaterial({ color: rim.color, roughness: 0.3, metalness: 0.8, flatShading: true });
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.66, radius * 0.66, width + 0.02, 10), rim.spokes === 0 ? rimMat : mats.trim);
-  face.rotation.z = Math.PI / 2;
-  spin.add(face);
-  if (rim.spokes > 0) {
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.16, radius * 0.16, width + 0.06, 8), rimMat);
-    hub.rotation.z = Math.PI / 2;
-    spin.add(hub);
-    for (let i = 0; i < rim.spokes; i++) {
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, radius * 1.2, radius * 0.12), rimMat);
-      spoke.rotation.x = (i / rim.spokes) * Math.PI;
-      spin.add(spoke);
-    }
-  }
+  const rimMat = new THREE.MeshStandardMaterial({ color: rim.color, roughness: 0.28, metalness: 0.85 });
+  const add = (parent, geo, mat, name) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.name = name;
+    m.userData.sharedGeometry = true;
+    parent.add(m);
+    return m;
+  };
+  add(spin, g.tire, mats.tireSmooth, 'tire');
+  add(spin, g.rim, rimMat, 'rim');
+  add(spin, g.back, mats.trimSmooth, 'rimBack');
+  add(spin, g.disc, mats.brakeDisc, 'disc');
+  add(group, g.caliper, mats.caliper, 'caliper'); // l'étrier ne tourne pas
   group.userData.rimMaterial = rimMat;
   return { group, spin };
 }
@@ -216,7 +297,7 @@ export function buildCarModel(carDef, look = {}, opts = {}) {
   let headlights = [];
   if (template) {
     // Carrosserie modélisée dans Blender (tools/blender/build_cars.py) : un maillage par matériau
-    const roles = { paint, glass: mats.glassSmooth, trim: mats.trimSmooth, chrome: mats.chromeTrim, light_head: mats.head, light_tail: tailMat, plate: mats.plate, accent: mats.accent, stripe: mats.stripe };
+    const roles = { paint, glass: mats.glassSmooth, trim: mats.trimSmooth, chrome: mats.chromeTrim, light_head: mats.head, light_tail: tailMat, plate: mats.plate, accent: mats.accent, stripe: mats.stripe, carbon: mats.carbon, lamp: mats.lamp, amber: mats.amber };
     for (const part of template) {
       const mesh = new THREE.Mesh(part.geometry, roles[part.role] || mats.trimSmooth);
       mesh.name = part.role;

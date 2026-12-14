@@ -244,16 +244,39 @@ Tous les réglages de conduite, de caméra, d'économie et de qualité sont dans
 
 ## Voitures 3D (Blender)
 
-Les carrosseries des cinq voitures sont modélisées dans Blender par un script reproductible,
-puis exportées en GLB dans `public/models/cars/`. Pour les régénérer après avoir modifié
-les profils (`PROFILES` dans le script) :
+Les neuf voitures sont inspirées de vraies voitures (coupé sport allemand, berline de rallye,
+muscle car, supercar…) mais avec des noms et des designs originaux, sans marque ni logo.
+Plus une voiture est chère, plus elle est rapide et détaillée :
+
+| Voiture | Style | Prix |
+|---|---|---|
+| Pulse | Petite sportive à hayon | offerte |
+| Vandal | Muscle car américaine | 1 500 |
+| Titan | 4×4 baroudeur | 2 500 |
+| Kaze | Coupé japonais à phares escamotables | 4 000 |
+| Raiden | Berline de rallye préparée | 6 000 |
+| Falke | Coupé sport allemand | 8 000 |
+| Nova GT | Supercar à moteur central | 11 000 |
+| Ronin | Grand coupé japonais | 15 000 |
+| Furia | Hypercar | 25 000 |
+
+Les carrosseries sont modélisées dans Blender par script, puis exportées en GLB dans
+`public/models/cars/` :
+
+- `tools/blender/carkit.py` : la boîte à outils (caisse lissée par sections, passages de roue,
+  ailerons, détails projetés sur la carrosserie : phares, calandres, vitres, prises d'air…) ;
+- `tools/blender/cars_specs.py` et `tools/blender/cars_more.py` : la forme et les détails de chaque voiture ;
+- `tools/blender/build_cars.py` : construit, allège et exporte.
 
 ```
 blender --background --python tools/blender/build_cars.py -- --out public/models/cars
 ```
 
-Ajoute `--only pulse` pour ne reconstruire qu'une voiture. Le jeu applique ses propres matériaux
-(peinture choisie, feux animés) ; si un fichier manque, la voiture construite dans le code prend le relais.
+Ajoute `--only falke,furia` pour ne reconstruire que certaines voitures, et `--render dossier` pour
+obtenir des images de contrôle (avant, arrière, profil, face). Chaque voiture fait environ 15 000 triangles.
+Le jeu applique ses propres matériaux (peinture choisie, feux animés) et construit les roues
+(pneu, jante selon le cosmétique, disque et étrier de frein) ; si un fichier manque, la voiture
+construite dans le code prend le relais.
 Les réglages du post-traitement (bloom, étalonnage, vignette) sont dans `RENDER` et ceux de
 l'habillage des routes dans `ROAD_DRESSING` (`src/config/settings.js`).
 

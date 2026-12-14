@@ -37,7 +37,7 @@ function emptyUpgrades() {
 /** Équipement par défaut d'une voiture (sa peinture d'origine). */
 export function defaultLook(carId) {
   const car = CARS.find((c) => c.id === carId) || CARS[0];
-  return { paint: car.defaultPaint, rims: 'r-classic', trail: 't-noir', horn: 'h-classic' };
+  return { paint: car.defaultPaint, rims: car.defaultRims || 'r-classic', trail: 't-noir', horn: 'h-classic' };
 }
 
 /** Nouvelle partie. */
@@ -113,10 +113,11 @@ function sanitize(raw) {
     const list = Array.isArray(s.cosmetics?.owned?.[cat]) ? s.cosmetics.owned[cat] : [];
     owned[cat] = [...new Set([...STARTER_COSMETICS[cat], ...list.filter((id) => def.list.some((c) => c.id === id))])];
   }
-  // la peinture d'origine de chaque voiture possédée est offerte avec la voiture
+  // la peinture et les jantes d'origine de chaque voiture possédée sont offertes avec la voiture
   for (const id of s.ownedCars) {
-    const p = defaultLook(id).paint;
+    const { paint: p, rims: r } = defaultLook(id);
     if (!owned.paints.includes(p)) owned.paints.push(p);
+    if (owned.rims && !owned.rims.includes(r)) owned.rims.push(r);
   }
   const equipped = {};
   for (const id of s.ownedCars) {

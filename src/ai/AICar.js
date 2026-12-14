@@ -26,9 +26,8 @@ export class AICar {
           meshes.push(o);
         }
       });
-      // garde le plus gros maillage (le pneu), le reste n'est visible que de près
-      meshes.sort((a, b) => (b.geometry.attributes.position?.count || 0) - (a.geometry.attributes.position?.count || 0));
-      this.wheelDetail.push(...meshes.slice(1));
+      // garde le pneu (et la jante), le reste n'est visible que de près
+      this.wheelDetail.push(...meshes.filter((o) => o.name !== 'tire' && o.name !== 'rim'));
     }
     this.detail = true;
     this.input = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };

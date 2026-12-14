@@ -50,6 +50,7 @@ export class Shop {
     d.upgrades[carId] = Object.fromEntries(UPGRADES.map((u) => [u.id, 0]));
     const look = defaultLook(carId);
     if (!d.cosmetics.owned.paints.includes(look.paint)) d.cosmetics.owned.paints.push(look.paint);
+    if (!d.cosmetics.owned.rims.includes(look.rims)) d.cosmetics.owned.rims.push(look.rims);
     d.cosmetics.equipped[carId] = look;
     this.saves.saveNow();
     return { ok: true };
