@@ -115,3 +115,29 @@ export function localToWorld(x, z, rot, lx, lz) {
   const s = Math.sin(rot);
   return [x + lx * c + lz * s, z - lx * s + lz * c];
 }
+
+/**
+ * Objets cassables (façon jeu de voiture en monde ouvert) : en dessous de `speed` (m/s) ils restent
+ * des obstacles fixes ; au-delà, la voiture les arrache et ils deviennent des objets physiques
+ * de masse `mass` (kg) qui volent puis tombent. Ils réapparaissent plus tard, hors de vue.
+ */
+export const BREAKABLE = {
+  lamp: { mass: 80, speed: 3.5 },
+  bench: { mass: 35, speed: 2.5 },
+  bin: { mass: 10, speed: 1 },
+  hydrant: { mass: 30, speed: 3 },
+  mailbox: { mass: 12, speed: 1.5 },
+  fence: { mass: 15, speed: 2 },
+  rail_fence: { mass: 18, speed: 2 },
+  barrier: { mass: 25, speed: 2 },
+  tires: { mass: 30, speed: 2 },
+  barrels: { mass: 25, speed: 1.5 },
+  planter: { mass: 50, speed: 3 },
+  haybale: { mass: 60, speed: 2.5 },
+  signpost: { mass: 12, speed: 1.5 },
+  flagpole: { mass: 25, speed: 3 },
+  picnic: { mass: 45, speed: 2.5 },
+};
+
+/** Arbres cassables : tous les bouleaux et les jeunes arbres (petite taille). */
+export const isBreakableTree = (t) => t.type === 'birch' || t.s < 0.85;

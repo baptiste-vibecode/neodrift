@@ -247,6 +247,11 @@ Chaque matériau porte un « rôle » (`wall`, `roof`, `glass`, `glow`…) que l
 lac, zone industrielle, éoliennes, hameaux le long des routes). `npm run check:map` vérifie que rien
 ne bloque une route ni un NeoCoin.
 
+Les petits objets (lampadaires, clôtures, barrières, poubelles, bancs, panneaux, pneus, tonneaux,
+bottes de foin, jeunes arbres…) sont cassables : touchés doucement, ils restent des obstacles ;
+percutés assez vite, ils sont arrachés et tombent avec la physique, puis réapparaissent hors de vue
+(`src/world/Breakables.js`, masses et vitesses dans `BREAKABLE` de `kitSpecs.js`).
+
 ## Vérifications
 
 | Commande | Ce qu'elle vérifie |

@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPropLayout, LANDMARKS, FIELDS } from './propLayout.js';
 import { FIELD_COLORS } from './Terrain.js';
-import { KIT_SPECS } from './kitSpecs.js';
+import { KIT_SPECS, BREAKABLE } from './kitSpecs.js';
+import { Breakables } from './Breakables.js';
 import { kitGeometry, kitLoaded, placementMatrix } from './kit.js';
 import { GROUPS, groups } from '../vehicle/CarPhysics.js';
 
@@ -151,6 +152,7 @@ export class Props {
     this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) });
     this.kit = kitLoaded();
     this._buildVegetation();
+    this.breakables = new Breakables(this, this.treeGeos);
     this._buildStructures();
     this._buildSigns();
     this._buildRotors();
@@ -196,6 +198,7 @@ export class Props {
     const rockFar = paint(new THREE.OctahedronGeometry(1, 0), '#86868c');
     const bush = this._vegGeo('bush', () => paint(placed(new THREE.IcosahedronGeometry(0.9, 0), 0, 0.45, 0, 0, 1, 0.7, 1), '#5e9a5b'));
 
+    this.treeGeos = { pine: pineNear, oak: oakNear, birch, poplar };
     const { trees, rocks, bushes } = this.layout;
     const treeCompose = (t, m) => m.compose(new THREE.Vector3(t.x, t.y - 0.2, t.z), quatY(t.rot), new THREE.Vector3(t.s, t.s * (0.9 + t.tint * 0.3), t.s));
     const rockCompose = (r, m) => {
@@ -247,7 +250,7 @@ export class Props {
     const buckets = new Map();
     const m = new THREE.Matrix4();
     for (const s of this.layout.structures) {
-      if (s.asset === 'rotor') continue;
+      if (s.asset === 'rotor' || BREAKABLE[s.asset]) continue; // cassables : voir Breakables.js
       const spec = KIT_SPECS[s.asset];
       const layer = spec.small ? 'small' : 'big';
       const key = `${layer}:${Math.floor(s.x / CHUNK)}:${Math.floor(s.z / CHUNK)}`;
@@ -492,6 +495,7 @@ export class Props {
     const moved = Math.hypot(cameraPos.x - this._lastRefresh.x, cameraPos.z - this._lastRefresh.z);
     if (!force && moved < 18) return;
     this._lastRefresh.copy(cameraPos);
+    this.breakables.refresh(cameraPos);
     const nearD = this.quality.propNearDistance;
     const farD = this.quality.propFarDistance;
     for (const set of this.sets) {
@@ -505,6 +509,7 @@ export class Props {
       const fc = set.far ? set.far.instanceColor.array : null;
       for (let i = 0; i < set.items.length; i++) {
         const it = set.items[i];
+        if (it.broken) continue; // arbre arraché : dessiné par Breakables
         const d2 = (it.x - cameraPos.x) ** 2 + (it.z - cameraPos.z) ** 2;
         if (d2 < nd2) {
           nm.set(set.matrices.subarray(i * 16, i * 16 + 16), n * 16);
@@ -556,6 +561,7 @@ export class Props {
     const fixed = groups(GROUPS.OBSTACLE, 0xffff);
     const add = (desc) => world.createCollider(desc.setCollisionGroups(fixed).setFriction(0.3).setRestitution(0.15));
     for (const t of this.layout.trees) {
+      if (t.breakable) continue;
       add(RAPIER.ColliderDesc.cylinder(2.5, (t.type === 'poplar' ? 0.32 : 0.42) * t.s).setTranslation(t.x, t.y + 2.2, t.z));
     }
     for (const r of this.layout.rocks) {
@@ -566,6 +572,7 @@ export class Props {
     const m = new THREE.Matrix4();
     for (const s of this.layout.structures) {
       const spec = KIT_SPECS[s.asset];
+      if (BREAKABLE[s.asset]) continue;
       placementMatrix(s.x, s.y, s.z, s.rot, 1, m);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.rot);
       for (const c of spec.col) {
@@ -574,6 +581,7 @@ export class Props {
         add(desc.setTranslation(p.x, p.y, p.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
       }
     }
+    this.breakables.createColliders(RAPIER, world);
     // Cônes
     const coneGroups = groups(GROUPS.CONE, GROUPS.TERRAIN | GROUPS.ROAD | GROUPS.CAR | GROUPS.CONE | GROUPS.OBSTACLE);
     this.coneSpawns = this.layout.cones.map((c) => ({ x: c.x, y: c.y + 0.37, z: c.z }));
@@ -588,6 +596,7 @@ export class Props {
 
   /** Remet les cônes à leur place (nouvelle course, réinitialisation). */
   resetCones() {
+    this.breakables.reset(this._lastRefresh);
     this.coneBodies.forEach((b, i) => {
       const c = this.coneSpawns[i];
       b.setTranslation(c, true);
@@ -625,6 +634,7 @@ export class Props {
     }
     this.updateCones();
     this._updateRotors(dt);
+    this.breakables.update(dt, cameraPos);
   }
 
   /** Change le préréglage de qualité (distances d'affichage). */

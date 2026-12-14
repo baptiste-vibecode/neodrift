@@ -215,6 +215,7 @@ export class Game {
 
   _fixedUpdate(dt) {
     this.carPhysics.step(dt, this.race.filterInput(this.input.state));
+    this.world.props.breakables.fixedUpdate(dt, this); // objets arrachés juste avant le choc
     this.physics.step(this.events);
     this.carPhysics.afterStep();
     this._checkCrash();
