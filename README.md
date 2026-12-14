@@ -21,6 +21,7 @@ les sons et la musique sont fabriqués par le code ; les polices Barlow (licence
 | Freiner, marche arrière | S ou ↓ | Gâchette gauche | Pédale gauche |
 | Tourner | Q, A, D ou ← → | Stick gauche | Stick à gauche de l'écran |
 | Frein à main (drift) | Espace | A / Croix | Bouton frein à main |
+| Nitro (maintenir) | Maj ou N | RB / LB (R1 / L1) | Bouton Nitro |
 | Replacer la voiture | R | Y / Triangle | Bouton ↺ |
 | Changer de caméra | C | B / Rond | Bouton caméra |
 | Klaxon | H | X / Carré | — |
@@ -32,6 +33,11 @@ les sons et la musique sont fabriqués par le code ; les polices Barlow (licence
 
 En l'air, une touche déjà enfoncée au décollage (l'accélérateur sur la rampe) ne compte qu'après
 avoir été relâchée : on ne part pas en salto par accident.
+
+Le nitro pousse la voiture et relève sa vitesse de pointe de 22 % (68 m/s au plus) tant que la
+touche est tenue. Une jauge pleine dure 3,5 s ; elle se recharge doucement en roulant, plus vite
+en drift et en l'air, et d'un coup après une cascade réussie (`nitro*` dans `TUNING` de
+`src/vehicle/CarPhysics.js`).
 
 Dans les menus : flèches, stick ou croix directionnelle pour se déplacer, Entrée ou A pour valider,
 Échap ou B pour revenir.

@@ -13,10 +13,11 @@ const KEY_BINDINGS = {
   pause: ['Escape', 'KeyP'],
   horn: ['KeyH'],
   map: ['KeyM'],
+  nitro: ['ShiftLeft', 'ShiftRight', 'KeyN'],
 };
 
 // Boutons de la manette au format « standard » du navigateur
-const PAD = { A: 0, B: 1, X: 2, Y: 3, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const STICK_DEADZONE = 0.16;
 
 /** Intentions ponctuelles (déclenchées une fois par appui). */
@@ -25,10 +26,10 @@ const ACTIONS = ['reset', 'camera', 'pause', 'horn', 'map'];
 export class Input {
   constructor() {
     // Valeurs continues de conduite
-    this.state = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+    this.state = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
     this.keys = new Set();
     this.pressed = new Set(); // actions déclenchées depuis la dernière lecture
-    this.touch = { throttle: false, brake: false, handbrake: false, steer: 0 };
+    this.touch = { throttle: false, brake: false, handbrake: false, nitro: false, steer: 0 };
     this.padPrev = [];
     this.lastDevice = 'keyboard'; // 'keyboard' | 'gamepad' | 'touch'
     this.enabled = true; // désactivé pendant le compte à rebours et dans les menus
@@ -51,6 +52,7 @@ export class Input {
     this.touch.throttle = false;
     this.touch.brake = false;
     this.touch.handbrake = false;
+    this.touch.nitro = false;
     this.touch.steer = 0;
   }
 
@@ -94,6 +96,7 @@ export class Input {
     let brake = this._keyActive('brake') ? 1 : 0;
     let steer = (this._keyActive('right') ? 1 : 0) - (this._keyActive('left') ? 1 : 0);
     let handbrake = this._keyActive('handbrake');
+    let nitro = this._keyActive('nitro');
 
     // Manette
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -116,6 +119,7 @@ export class Input {
       brake = Math.max(brake, lt);
       if (sx !== 0) steer = sx;
       handbrake = handbrake || down(PAD.A);
+      nitro = nitro || down(PAD.RB) || down(PAD.LB);
 
       if (justDown(PAD.Y)) this.pressed.add('reset');
       if (justDown(PAD.B)) this.pressed.add('camera');
@@ -158,6 +162,7 @@ export class Input {
     if (this.touch.throttle) throttle = 1;
     if (this.touch.brake) brake = 1;
     if (this.touch.handbrake) handbrake = true;
+    if (this.touch.nitro) nitro = true;
     if (this.touch.steer !== 0) steer = this.touch.steer;
 
     if (!this.enabled) {
@@ -165,11 +170,13 @@ export class Input {
       brake = 0;
       steer = 0;
       handbrake = false;
+      nitro = false;
     }
     this.state.throttle = throttle;
     this.state.brake = brake;
     this.state.steer = Math.max(-1, Math.min(1, steer));
     this.state.handbrake = handbrake;
+    this.state.nitro = nitro;
   }
 
   /** Renvoie vrai une seule fois après un appui sur l'action demandée. */

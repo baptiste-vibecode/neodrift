@@ -50,7 +50,7 @@ export class TouchControls {
     return h(
       'div.touch.hidden',
       this.stick,
-      h('div.touch-pedals', hold('Frein à main', 'handbrake', 'handbrake'), hold('Frein', 'brake', 'brake'), hold('Gaz', 'throttle', 'throttle')),
+      h('div.touch-pedals', hold('Nitro', 'nitro', 'nitro'), hold('Frein à main', 'handbrake', 'handbrake'), hold('Frein', 'brake', 'brake'), hold('Gaz', 'throttle', 'throttle')),
       h('div.touch-top', tap('Replacer', 'reset', 'reset'), tap('Caméra', 'camera', 'camera'), tap('Pause', 'pause', 'pause')),
     );
   }

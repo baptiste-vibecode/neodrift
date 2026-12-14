@@ -38,6 +38,13 @@ const TUNING = {
   airControlAccel: 7.5, // rad/s² d'accélération angulaire en l'air
   airControlMaxSpin: 6.5, // rad/s maximum
   airSpinDamping: 1.6, // amortissement de la rotation en l'air sans commande (1/s)
+  nitroAccel: 7, // m/s² de poussée supplémentaire
+  nitroTopSpeed: 1.22, // vitesse de pointe multipliée sous nitro…
+  nitroMaxSpeed: 68, // …sans dépasser cette vitesse (m/s), sous le plafond vérifié par le serveur
+  nitroDuration: 3.5, // s pour vider une jauge pleine
+  nitroRefill: 1 / 40, // jauge par seconde en roulant
+  nitroDriftRefill: 0.1, // en plus, par seconde de drift
+  nitroAirRefill: 0.06, // en plus, par seconde en l'air
   downforce: 1.6, // N/(m/s)²
   lateralStiffness: 0.92, // part de la glisse latérale annulée par pas (1 = rail)
   frontGripBias: 1.06,
@@ -179,6 +186,8 @@ export class CarPhysics {
     this.driftExitTimer = 0;
     this.flipTimer = 0;
     this.airTime = 0;
+    this.nitro = 1; // jauge de nitro (0 à 1), pleine au départ
+    this.nitroOn = false;
     this.groundedCount = 0;
     this.speed = 0;
     this.forwardSpeed = 0;
@@ -189,7 +198,7 @@ export class CarPhysics {
     this.currPos = new THREE.Vector3();
     this.currQuat = new THREE.Quaternion();
     this.lastSpeedBeforeStep = 0;
-    this.events = { flipped: false, landed: 0, shifted: 0 };
+    this.events = { flipped: false, landed: 0, shifted: 0, nitro: 0 };
     for (const w of this.wheels) {
       w.grounded = false;
       w.compression = 0;
@@ -479,6 +488,23 @@ export class CarPhysics {
       const keep = this.mass * 3.2 * this.p.driftSpeedKeep * input.throttle * dt;
       _v.set(lv.x, 0, lv.z).normalize().multiplyScalar(keep);
       body.applyImpulse({ x: _v.x, y: 0, z: _v.z }, true);
+    }
+
+    // --- Nitro : poussée dans l'axe tant que la touche est tenue et qu'il reste de la jauge
+    const wantNitro = Boolean(input.nitro) && this.nitro > 0.01 && forwardSpeed > -1;
+    if (wantNitro && !this.nitroOn) this.events.nitro++;
+    this.nitroOn = wantNitro;
+    if (wantNitro) {
+      this.nitro = Math.max(0, this.nitro - dt / TUNING.nitroDuration);
+      if (grounded > 0) {
+        const topN = Math.min(this.p.topSpeed * TUNING.nitroTopSpeed, TUNING.nitroMaxSpeed);
+        const curveN = Math.max(0, 1 - Math.pow(clamp(forwardSpeed / topN, 0, 1), 4));
+        const push = this.mass * TUNING.nitroAccel * curveN * dt;
+        body.applyImpulse({ x: _fwd.x * push, y: 0, z: _fwd.z * push }, true);
+      }
+    } else {
+      const refill = TUNING.nitroRefill * (speed > 3 ? 1 : 0.4) + (this.drifting ? TUNING.nitroDriftRefill : 0) + (grounded === 0 ? TUNING.nitroAirRefill : 0);
+      this.nitro = Math.min(1, this.nitro + refill * dt);
     }
 
     // --- Appui aérodynamique et traînée

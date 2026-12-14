@@ -86,6 +86,7 @@ export class Stunts {
     const title = count ? tricks.join(' + ') : dist > 60 ? 'Grand saut' : 'Saut';
     const detail = `${Math.round(dist)} m · ${a.time.toFixed(1).replace('.', ',')} s en l’air${record ? ' · record de la session' : ''}`;
     const got = coins > 0 ? this.game.wallet.add(coins, 'Cascade') : 0;
+    car.nitro = Math.min(1, car.nitro + 0.15 + count * 0.1); // une cascade réussie recharge le nitro
     this.game.hud.stunt?.(title, detail, got, count ? 'trick' : 'jump');
     if (got) this.game.audio.play('coin', { rate: count ? 1.15 : 1 });
   }

@@ -18,6 +18,8 @@ const SMOKE = new THREE.Color('#f4f1ec');
 const SPARK = new THREE.Color(4.2, 2.6, 0.9);
 const FLAME_CORE = new THREE.Color(3.2, 2.4, 1.6);
 const FLAME_EDGE = new THREE.Color(3.6, 1.1, 0.25);
+const NITRO_CORE = new THREE.Color(2.4, 3.0, 3.6);
+const NITRO_EDGE = new THREE.Color(0.5, 1.4, 3.8);
 const _fwd = new THREE.Vector3();
 
 // --- Traces de pneus -------------------------------------------------------------------------
@@ -333,7 +335,8 @@ export class Effects {
       if (shifted > this._lastShift && speed > 6) this._flameTime = 0.16;
       this._lastShift = shifted;
     }
-    if (this._flameTime > 0) {
+    if (car.nitroOn) this._flames(car, speed, NITRO_CORE, NITRO_EDGE, 2.8);
+    else if (this._flameTime > 0) {
       this._flameTime -= dt;
       this._flames(car, speed);
     }
@@ -342,7 +345,7 @@ export class Effects {
   }
 
   /** Jets de flamme sortant des échappements (une ou deux sorties selon la largeur de la voiture). */
-  _flames(car, speed) {
+  _flames(car, speed, coreColor = FLAME_CORE, edgeColor = FLAME_EDGE, size = 1) {
     const b = car.car.body;
     const fwd = car.heading(_fwd);
     const p = car.currPos;
@@ -359,7 +362,7 @@ export class Effects {
         this.particles.spawn(
           ex, y, ez,
           -fwd.x * v + fwd.x * speed * 0.9 + rand(0.4), 0.3 + Math.random() * 0.4, -fwd.z * v + fwd.z * speed * 0.9 + rand(0.4),
-          core ? 0.16 : 0.24, 0.9, 0.08 + Math.random() * 0.06, 1, core ? FLAME_CORE : FLAME_EDGE,
+          (core ? 0.16 : 0.24) * size, 0.9, (0.08 + Math.random() * 0.06) * size, 1, core ? coreColor : edgeColor,
         );
       }
     }

@@ -32,6 +32,8 @@ export class HUD {
   _build() {
     this.speedValue = h('span.speed-value', '0');
     this.gearValue = h('span.gear-value', 'N');
+    this.nitroFill = h('i.nitro-fill');
+    this.nitroBar = h('div.nitro', { title: 'Nitro (Maj)' }, h('span.nitro-label', 'Nitro'), h('span.nitro-track', this.nitroFill));
     this.dashes = Array.from({ length: DASHES }, (_, i) => h('i', { style: { height: `${8 + i * 1.6}px` } }));
     this.coinValue = h('span', '0');
     this.coinPop = h('span.coin-pop');
@@ -60,7 +62,7 @@ export class HUD {
       this.center,
       this.hint,
       this.mapCanvas,
-      h('div.hud-speed', h('div.speed-dashes', this.dashes), h('div.speed-row', this.speedValue, h('span.speed-unit', 'km/h'), this.gearValue)),
+      h('div.hud-speed', this.nitroBar, h('div.speed-dashes', this.dashes), h('div.speed-row', this.speedValue, h('span.speed-unit', 'km/h'), this.gearValue)),
       this.fps,
     );
   }
@@ -184,6 +186,18 @@ export class HUD {
     this._set('speed', this.speedValue, String(kmh));
     const gear = car.gear < 0 ? 'R' : car.speed < 0.6 && g.input.state.throttle === 0 ? 'N' : String(car.gear);
     this._set('gear', this.gearValue, gear);
+    // jauge de nitro (largeur par pas de 1 %)
+    const tank = Math.round(car.nitro * 100);
+    if (this.cache.nitro !== tank) {
+      this.cache.nitro = tank;
+      this.nitroFill.style.transform = `scaleX(${tank / 100})`;
+      this.nitroBar.classList.toggle('empty', tank < 3);
+      this.nitroBar.classList.toggle('full', tank >= 100);
+    }
+    if (this.cache.nitroOn !== car.nitroOn) {
+      this.cache.nitroOn = car.nitroOn;
+      this.nitroBar.classList.toggle('on', car.nitroOn);
+    }
     const lit = Math.round(Math.min(1, car.speed / car.p.topSpeed) * DASHES);
     const red = car.rpm > 6600;
     const gaugeKey = `${lit}${red}`;

@@ -228,6 +228,17 @@ export class Game {
     this.carPhysics.afterStep();
     this._checkCrash();
     this.stunts.update(dt);
+    const nitroEv = this.carPhysics.events.nitro;
+    if (nitroEv !== this._nitroEv) {
+      // allumage du nitro
+      if (nitroEv > (this._nitroEv ?? 0)) {
+        this.audio.play('go', { rate: 0.7, volume: 0.45 });
+        this.cameraRig.punchFov(7);
+        this.cameraRig.addTrauma(0.12);
+        this.input.rumble(300, 0.5, 0.6);
+      }
+      this._nitroEv = nitroEv;
+    }
     this.drift.update(dt, this.carPhysics);
     this.rewards.tick(dt, this.carPhysics.speed * dt);
     this.race.fixedUpdate(dt);
