@@ -25,6 +25,23 @@ export class HomeScreen extends Screen {
   constructor(ui) {
     super(ui);
     this.view = 'home';
+    // le navigateur peut proposer l'installation après l'affichage de l'accueil
+    this.game.app.onChange(() => {
+      if (this.ui.top === this) this.ui.refresh(this);
+    });
+  }
+
+  /** Installe l'appli, ou explique comment l'ajouter à l'écran d'accueil. */
+  async install() {
+    const app = this.game.app;
+    if (await app.install()) return;
+    await this.ui.confirm({
+      title: 'Ajouter NeoDrift à l’écran d’accueil',
+      text: 'Le jeu s’ouvrira en plein écran, comme une vraie appli, et se lancera même avec un mauvais réseau.',
+      extra: h('ol.install-steps', app.instructions().map((t) => h('li', t))),
+      confirmLabel: 'Compris',
+      cancelLabel: 'Fermer',
+    });
   }
 
   build() {
@@ -54,7 +71,8 @@ export class HomeScreen extends Screen {
         item('Garage', 'Améliorations et cosmétiques', () => this.ui.open('garage'), 'garage'),
         item('Boutique', 'Voitures, peintures, jantes', () => this.ui.open('shop'), 'shop'),
         item('Classement', 'Les meilleurs temps en ligne', () => this.ui.open('leaderboard'), 'board'),
-        item('Options', 'Qualité, son, caméra, sauvegarde', () => this.ui.open('options'), 'options'),
+        item('Options', g.input.isTouchDevice ? 'Commandes tactiles, qualité, son' : 'Qualité, son, caméra, sauvegarde', () => this.ui.open('options'), 'options'),
+        g.app.canOffer(g.input.isTouchDevice) ? item('Installer l’appli', 'Sur ton écran d’accueil, en plein écran', () => this.install(), 'install') : null,
       ),
       h(
         'aside.home-side',

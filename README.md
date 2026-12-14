@@ -17,16 +17,16 @@ les sons et la musique sont fabriqués par le code ; les polices Barlow (licence
 
 | Action | Clavier | Manette | Tactile |
 | --- | --- | --- | --- |
-| Accélérer | Z, W ou ↑ | Gâchette droite | Pédale droite |
-| Freiner, marche arrière | S ou ↓ | Gâchette gauche | Pédale gauche |
-| Tourner | Q, A, D ou ← → | Stick gauche | Stick à gauche de l'écran |
-| Frein à main (drift) | Espace | A / Croix | Bouton frein à main |
+| Accélérer | Z, W ou ↑ | Gâchette droite | Pédale Gaz (ou accélération auto) |
+| Freiner, marche arrière | S ou ↓ | Gâchette gauche | Pédale Frein |
+| Tourner | Q, A, D ou ← → | Stick gauche | Joystick (pouce n'importe où à gauche), flèches ou inclinaison |
+| Frein à main (drift) | Espace | A / Croix | Bouton Drift |
 | Nitro (maintenir) | Maj ou N | RB / LB (R1 / L1) | Bouton Nitro |
 | Replacer la voiture | R | Y / Triangle | Bouton ↺ |
 | Changer de caméra | C | B / Rond | Bouton caméra |
 | Klaxon | H | X / Carré | — |
 | Pause | Échap ou P | Start | Bouton pause |
-| Carte complète | M | Select / Share | Toucher la mini-carte |
+| Carte complète | M | Select / Share | Bouton carte |
 | En l'air : salto avant / arrière | Z / S | Gâchettes | Pédales |
 | En l'air : rotation à plat | Q / D | Stick gauche | Stick |
 | En l'air : tonneau | Espace + Q / D | A + stick | Frein à main + stick |
@@ -217,6 +217,21 @@ appareil, **Options** → **Importer** et coller le code. Le code est compressé
 On les dépense dans la **Boutique** (voitures : Vandal 1 500, Titan 2 500, Kaze 4 000, Nova GT 10 000 ;
 peintures, jantes, traînées, klaxons) et au **Garage** (moteur, transmission, pneus, suspension, poids).
 Tous les montants se règlent dans `src/config/`.
+
+## Sur téléphone
+
+- **Appli sur l'écran d'accueil** : bouton « Installer l'appli » sur l'accueil (Android : installation
+  directe ; iPhone : Safari, bouton Partager, « Sur l'écran d'accueil »). Le jeu s'ouvre alors en
+  plein écran, en paysage, et se lance même avec un mauvais réseau (`public/manifest.webmanifest`,
+  `public/sw.js`, `src/core/AppShell.js`). Dans le navigateur, le plein écran et le paysage sont
+  demandés dès qu'on prend le volant (désactivable dans les options).
+- **Commandes** (`src/ui/TouchControls.js`) : joystick flottant qui apparaît sous le pouce, ou
+  deux flèches, ou l'inclinaison du téléphone ; pédales Gaz, Frein, Drift et Nitro (avec sa jauge
+  autour du bouton) entre lesquelles on peut glisser le pouce ; plusieurs doigts à la fois ;
+  vibrations à l'appui et aux chocs (Android). Options : direction, accélération automatique,
+  taille des boutons, vibrations, plein écran.
+- **Fluidité** : qualité basse par défaut, résolution dynamique (le rendu descend jusqu'à 60 % de
+  la résolution quand les images ralentissent, puis remonte), moins de voitures et de piétons.
 
 ## Réglages et qualité graphique
 

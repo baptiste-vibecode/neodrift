@@ -38,6 +38,7 @@ import { MapScreen } from '../ui/MapScreen.js';
 import { installCheats } from './Cheats.js';
 import { Stunts } from '../vehicle/Stunts.js';
 import { CityLife } from '../ai/CityLife.js';
+import { AppShell } from './AppShell.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
 
@@ -150,12 +151,14 @@ export class Game {
     this._bindMulti();
 
     this.input = new Input();
+    this.app = new AppShell(); // appli sur l'écran d'accueil, plein écran
     this.qualityWatch = new QualityWatch();
 
     // Interfaces
     this.ui = new UIManager(this, this.uiRoot);
     this.hud = new HUD(this.ui);
     this.touch = new TouchControls(this.ui);
+    this.input.haptics = opts.haptics !== false;
     const screens = {
       home: HomeScreen,
       pseudo: PseudoScreen,
@@ -298,6 +301,8 @@ export class Game {
     this.audio.updateCar(this.carPhysics, input.state);
     this.ui.update(dt);
     this.hud.update(dt);
+    this.touch.update();
+    if (driving) this._dynamicResolution(dt);
     if (driving && this.saves.data.options.qualityAuto) {
       const lower = this.qualityWatch.update(dt, this.saves.data.options.quality);
       if (lower) {
@@ -339,6 +344,8 @@ export class Game {
     if (blocking) this.input.releaseAll();
     this.hud.setVisible(!blocking);
     this.touch.setVisible(!blocking);
+    // téléphone : plein écran et paysage dès qu'on prend le volant
+    if (!blocking && this.input.isTouchDevice && this.saves.data.options.fullscreen !== false) this.app.enterGameMode();
     // la simulation s'arrête en pause et dans les menus avec vue caméra (accueil, garage…)
     const frozen = this.paused || view === 'home' || view === 'showroom';
     this.loop.simulationPaused = frozen;
@@ -532,12 +539,42 @@ export class Game {
     this._applyQuality(choice === 'auto' ? detectQuality() : choice);
   }
 
+  /**
+   * Résolution dynamique (téléphones et petites cartes graphiques) : si les images ralentissent,
+   * le rendu se fait en résolution un peu plus basse (jusqu'à 60 %), puis remonte quand ça va mieux.
+   */
+  _dynamicResolution(dt) {
+    const d = this._dynRes || (this._dynRes = { scale: 1, time: 0, frames: 0, wait: 4 });
+    if (document.hidden) return;
+    if (d.wait > 0) {
+      d.wait -= dt;
+      return;
+    }
+    d.time += dt;
+    d.frames++;
+    if (d.time < 1.5) return;
+    const fps = d.frames / d.time;
+    d.time = 0;
+    d.frames = 0;
+    let next = d.scale;
+    if (fps < 48) next = Math.max(0.6, d.scale - (fps < 35 ? 0.15 : 0.08));
+    else if (fps > 58 && d.scale < 1) next = Math.min(1, d.scale + 0.05);
+    if (Math.abs(next - d.scale) < 0.01) return;
+    d.scale = next;
+    d.wait = 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatio) * d.scale);
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.postfx.setSize();
+    this.effects.setPixelScale(this.renderer, this.camera);
+  }
+
   _applyQuality(name) {
     const q = QUALITY[name];
     if (!q) return;
     this.saves.data.options.quality = name;
     this.saves.save();
     this.quality = q;
+    if (this._dynRes) this._dynRes.scale = 1;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.world.setQuality(q, this.camera.position);

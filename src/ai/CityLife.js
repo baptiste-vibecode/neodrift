@@ -16,7 +16,9 @@ const COUNTS = {
 export class CityLife {
   constructor(game, qualityKey = 'medium') {
     this.game = game;
-    const n = COUNTS[qualityKey] || COUNTS.medium;
+    let n = COUNTS[qualityKey] || COUNTS.medium;
+    // téléphone : un peu moins de monde, pour garder un jeu fluide
+    if (game.input.isTouchDevice) n = { traffic: Math.min(n.traffic, 6), peds: Math.min(n.peds, 20) };
     this.net = new RoadNet(game.world.data.roads);
     this.traffic = new Traffic(game, this.net, n.traffic);
     this.police = new Police(game, this.traffic);

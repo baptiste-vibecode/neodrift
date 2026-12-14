@@ -68,6 +68,7 @@ export class OptionsScreen extends Screen {
         h(
           'div.panel-body',
           { 'data-scroll': true },
+          g.input.isTouchDevice ? this._touchBlock(choice) : null,
           h('h2.group-title', 'Image'),
           choice(
             'quality',
@@ -109,6 +110,42 @@ export class OptionsScreen extends Screen {
           import.meta.env.DEV ? h('p.panel-note', 'Version de développement : compteur d’images affiché en jeu.') : null,
         ),
       ),
+    );
+  }
+
+  /** Réglages du téléphone : direction, accélération auto, taille des boutons, vibrations. */
+  _touchBlock(choice) {
+    const g = this.game;
+    const o = this.opts;
+    const set = (key, value) => {
+      o[key] = value;
+      g.saves.save();
+      g.touch.applyOptions();
+      g.input.haptics = o.haptics !== false;
+      this.ui.refresh(this);
+    };
+    return h(
+      'div.touch-options',
+      h('h2.group-title', 'Commandes tactiles'),
+      choice('steering', 'Direction', o.steering, [['stick', 'Joystick'], ['buttons', 'Flèches'], ['tilt', 'Inclinaison']], async (v) => {
+        if (v === 'tilt' && !(await g.touch.constructor.askTiltPermission())) {
+          this.ui.toast('Inclinaison indisponible : autorise les capteurs de mouvement', { kind: 'warn' });
+          return;
+        }
+        set('steering', v);
+      }),
+      h(
+        'p.panel-note',
+        o.steering === 'tilt'
+          ? 'Penche le téléphone comme un volant. La position où tu le tiens au départ sert de centre.'
+          : o.steering === 'buttons'
+            ? 'Deux grosses flèches en bas à gauche : glisse le pouce de l’une à l’autre.'
+            : 'Pose le pouce n’importe où sur la moitié gauche de l’écran : le joystick apparaît dessous.',
+      ),
+      choice('autoThrottle', 'Accélération', o.autoThrottle ? 'auto' : 'manual', [['manual', 'Pédale de gaz'], ['auto', 'Automatique']], (v) => set('autoThrottle', v === 'auto')),
+      choice('touchSize', 'Taille des boutons', o.touchSize, [['s', 'Petits'], ['m', 'Normaux'], ['l', 'Grands']], (v) => set('touchSize', v)),
+      choice('haptics', 'Vibrations', o.haptics !== false ? 'on' : 'off', [['on', 'Oui'], ['off', 'Non']], (v) => set('haptics', v === 'on')),
+      choice('fullscreen', 'Plein écran en jeu', o.fullscreen !== false ? 'on' : 'off', [['on', 'Oui'], ['off', 'Non']], (v) => set('fullscreen', v === 'on')),
     );
   }
 

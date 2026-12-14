@@ -172,6 +172,12 @@ export const DEFAULT_OPTIONS = {
   sfxVolume: 0.8,
   camera: 'chase', // 'chase' ou 'hood'
   ghost: true, // fantôme du meilleur temps
+  // téléphone et tablette
+  steering: 'stick', // 'stick' (joystick) | 'buttons' (flèches) | 'tilt' (inclinaison)
+  autoThrottle: false, // accélération automatique
+  touchSize: 'm', // taille des boutons : 's' | 'm' | 'l'
+  haptics: true, // vibrations
+  fullscreen: true, // plein écran et paysage au lancement d'une partie
 };
 
 /** Son : voix du moteur de chaque voiture et musique (tout est synthétisé en direct). */

@@ -147,6 +147,9 @@ function sanitize(raw) {
   s.options.musicVolume = Math.min(1, Math.max(0, Number(s.options.musicVolume) || 0));
   s.options.sfxVolume = Math.min(1, Math.max(0, Number(s.options.sfxVolume) || 0));
   if (!['chase', 'hood'].includes(s.options.camera)) s.options.camera = 'chase';
+  if (!['stick', 'buttons', 'tilt'].includes(s.options.steering)) s.options.steering = 'stick';
+  if (!['s', 'm', 'l'].includes(s.options.touchSize)) s.options.touchSize = 'm';
+  for (const k of ['autoThrottle', 'haptics', 'fullscreen']) s.options[k] = Boolean(s.options[k]);
   s.pendingScores = Array.isArray(s.pendingScores) ? s.pendingScores.slice(-20) : [];
   s.submitted = Object.fromEntries(RACE_IDS.filter((id) => isInt(s.submitted?.[id])).map((id) => [id, s.submitted[id]]));
   s.version = SAVE_VERSION;

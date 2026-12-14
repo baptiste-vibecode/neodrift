@@ -415,24 +415,6 @@ button:disabled { cursor: default; }
 .gear-value { margin-left: 8px; min-width: 32px; padding: 6px 0; text-align: center; border: 1px solid rgba(255,255,255,0.4); border-radius: 3px; font: 500 24px/1 var(--display); }
 .hud-fps { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font: 400 12px/1 var(--texte); color: var(--texte-3); }
 
-/* ---------- Commandes tactiles ---------- */
-.touch { position: absolute; inset: 0; pointer-events: none; }
-.touch > * { pointer-events: auto; }
-.touch-stick { position: absolute; left: var(--gauche); bottom: calc(var(--bas) + 130px); width: 170px; height: 90px; touch-action: none; }
-.stick-base { position: absolute; inset: 30px 0; border-radius: 30px; border: 1.5px solid rgba(255,255,255,0.35); background: rgba(17,17,17,0.3); }
-.stick-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,0.85); }
-.touch-stick.active .stick-knob { background: var(--orange); }
-.touch-pedals { position: absolute; right: var(--droite); bottom: calc(var(--bas) + 128px); display: flex; align-items: flex-end; gap: 12px; }
-.touch-btn {
-  width: 74px; height: 74px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); background: rgba(17,17,17,0.35);
-  font: 500 15px/1 var(--display); touch-action: none; user-select: none; -webkit-user-select: none;
-}
-.touch-btn.throttle { width: 92px; height: 92px; border-color: var(--orange); }
-.touch-btn.handbrake { width: 64px; height: 64px; font-size: 13px; line-height: 1.1; padding: 6px; }
-.touch-btn.down { background: rgba(242, 107, 58, 0.55); }
-.touch-top { position: absolute; top: calc(var(--haut) + 44px); right: var(--droite); display: flex; gap: 8px; }
-.touch-mini { min-width: 44px; height: 40px; padding: 0 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35); background: rgba(17,17,17,0.4); font: 400 14px/1 var(--display); }
-
 /* ---------- Écrans étroits (téléphone) ---------- */
 @media (max-width: 860px) {
   .home { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; background: linear-gradient(0deg, rgba(17,17,17,0.8), rgba(17,17,17,0.35) 60%); }
@@ -449,12 +431,6 @@ button:disabled { cursor: default; }
   .stat { grid-template-columns: 84px 1fr 56px; }
 }
 @media (max-width: 520px) {
-  /* téléphone en portrait : pédales sur deux colonnes pour laisser la place au joystick */
-  .touch-stick { width: 140px; }
-  .touch-pedals { display: grid; grid-template-columns: auto auto; grid-template-areas: 'fm .' 'fr gaz'; align-items: end; justify-items: center; }
-  .touch-btn.handbrake { grid-area: fm; }
-  .touch-btn.brake { grid-area: fr; }
-  .touch-btn.throttle { grid-area: gaz; }
 }
 @media (max-height: 520px) {
   .wordmark { font-size: 52px; }
@@ -462,7 +438,6 @@ button:disabled { cursor: default; }
   .menu-item { padding: 3px 0 6px; }
   .race-timer { font-size: 38px; }
   .speed-value { font-size: 52px; }
-  .touch-stick, .touch-pedals { bottom: calc(var(--bas) + 70px); }
   .hud-hint { bottom: calc(var(--bas) + 90px); }
 }
 
@@ -496,7 +471,7 @@ button:disabled { cursor: default; }
 .race-card::before, .car-card::before { opacity: 0.35; transition: opacity 0.15s; }
 .race-card:hover::before, .race-card:focus::before, .car-card:hover::before, .car-card:focus::before { opacity: 1; }
 .race-card:hover, .race-card:focus, .car-card:hover, .car-card:focus { transform: none; border-color: var(--trait); }
-.btn, .car-tab, .choice-btn, .swatch, .swatch-chip, .tag.record, .gear-value, .touch-mini { border-radius: 0; }
+.btn, .car-tab, .choice-btn, .swatch, .swatch-chip, .tag.record, .gear-value { border-radius: 0; }
 
 /* Carte complète */
 .map-screen { position: absolute; inset: 0; background: #1e2024; }
@@ -534,12 +509,6 @@ button:disabled { cursor: default; }
 .nitro.on .nitro-fill { background: #ffffff; box-shadow: 0 0 10px #5fc4ff; }
 .nitro.on .nitro-label { color: #ffffff; }
 .nitro.empty { opacity: 0.5; }
-.touch-btn.nitro { width: 64px; height: 64px; font-size: 13px; border-color: #5fc4ff; }
-.touch-btn.nitro.down { background: rgba(95, 196, 255, 0.5); }
-@media (max-width: 520px) {
-  .touch-pedals { grid-template-areas: 'fm ni' 'fr gaz'; }
-  .touch-btn.nitro { grid-area: ni; }
-}
 
 /* Niveau de recherche */
 .hud-wanted { position: absolute; top: calc(var(--haut) + 34px); right: var(--droite); display: flex; gap: 3px; font-size: 24px; line-height: 1; opacity: 0; transition: opacity 0.3s; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
@@ -549,3 +518,138 @@ button:disabled { cursor: default; }
 .hud-wanted.searching .star.on { animation: wanted-blink 0.6s steps(2, jump-none) infinite; }
 .hud-wanted.bump { animation: bump 0.4s ease-out; }
 @keyframes wanted-blink { 50% { color: rgba(255, 255, 255, 0.35); } }
+
+/* ---------- Commandes tactiles ---------- */
+.touch { position: absolute; inset: 0; pointer-events: none; --ts: 1; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.touch[data-size='s'] { --ts: 0.84; }
+.touch[data-size='l'] { --ts: 1.2; }
+.touch > * { pointer-events: auto; touch-action: none; }
+.ti { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* direction : joystick flottant (zone = moitié gauche) */
+.touch-stick { position: absolute; left: 0; top: 24%; bottom: 0; width: 46%; }
+.stick-base {
+  position: absolute; left: calc(var(--gauche) + 70px * var(--ts)); top: calc(100% - var(--bas) - 72px * var(--ts));
+  width: calc(124px * var(--ts)); height: calc(124px * var(--ts)); transform: translate(-50%, -50%);
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.28); background: radial-gradient(circle, rgba(17, 17, 17, 0.1) 40%, rgba(17, 17, 17, 0.38));
+  opacity: 0.55; transition: opacity 0.15s;
+}
+.stick-base::before, .stick-base::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; margin-top: -7px; border: 7px solid transparent; }
+.stick-base::before { left: 8px; border-right-color: rgba(255, 255, 255, 0.4); }
+.stick-base::after { right: 8px; border-left-color: rgba(255, 255, 255, 0.4); }
+.stick-knob {
+  position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #d9d4cf); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.touch-stick.active .stick-base { opacity: 1; transition: none; }
+.touch-stick.active .stick-knob { background: radial-gradient(circle at 40% 35%, #ffb08f, var(--orange)); }
+
+/* direction : flèches */
+.touch-arrows { position: absolute; left: var(--gauche); bottom: calc(var(--bas) + 6px); display: none; gap: calc(14px * var(--ts)); }
+.touch[data-steer='buttons'] .touch-arrows { display: flex; }
+.touch[data-steer='buttons'] .touch-stick, .touch[data-steer='tilt'] .touch-stick { display: none; }
+
+/* boutons ronds */
+.touch-btn {
+  position: relative; display: grid; place-items: center; align-content: center; width: calc(74px * var(--ts)); height: calc(74px * var(--ts));
+  padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); color: #fff;
+  background: radial-gradient(circle at 50% 30%, rgba(60, 52, 56, 0.55), rgba(17, 17, 17, 0.55));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  font: 600 calc(11px * var(--ts))/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase;
+  transition: transform 0.08s ease-out, background-color 0.08s; -webkit-tap-highlight-color: transparent;
+}
+.touch-btn .ti { width: calc(28px * var(--ts)); height: calc(28px * var(--ts)); }
+.touch-btn.throttle .ti { width: calc(38px * var(--ts)); height: calc(38px * var(--ts)); stroke-width: 2.2; }
+.touch-btn.brake .ti { width: calc(32px * var(--ts)); height: calc(32px * var(--ts)); }
+.tb-label { margin-top: 2px; opacity: 0.85; }
+.touch-btn.down { transform: scale(0.92); }
+.touch-btn.arrow { width: calc(88px * var(--ts)); height: calc(88px * var(--ts)); }
+.touch-btn.arrow .ti { width: calc(40px * var(--ts)); height: calc(40px * var(--ts)); stroke-width: 3; }
+.touch-btn.arrow.down { background: rgba(242, 107, 58, 0.6); border-color: var(--orange); }
+
+/* pédales */
+.touch-pedals {
+  position: absolute; right: var(--droite); bottom: calc(var(--bas) + 4px); padding: 12px;
+  display: grid; grid-template-columns: auto auto; grid-template-areas: 'ni fm' 'fr gaz'; gap: calc(10px * var(--ts)); align-items: end; justify-items: center;
+}
+.touch-btn.throttle { grid-area: gaz; width: calc(104px * var(--ts)); height: calc(104px * var(--ts)); border-color: var(--orange); background: radial-gradient(circle at 50% 30%, rgba(242, 107, 58, 0.45), rgba(80, 30, 18, 0.55)); }
+.touch-btn.throttle.down { background: radial-gradient(circle at 50% 30%, #ff9a72, var(--orange)); box-shadow: 0 0 24px rgba(242, 107, 58, 0.55); }
+.touch-btn.brake { grid-area: fr; width: calc(84px * var(--ts)); height: calc(84px * var(--ts)); }
+.touch-btn.brake.down { background: rgba(255, 255, 255, 0.4); }
+.touch-btn.handbrake { grid-area: fm; width: calc(68px * var(--ts)); height: calc(68px * var(--ts)); border-color: var(--rose); color: var(--rose); }
+.touch-btn.handbrake.down { background: rgba(242, 160, 123, 0.5); color: #fff; }
+.touch-btn.nitro { grid-area: ni; width: calc(68px * var(--ts)); height: calc(68px * var(--ts)); border-color: rgba(95, 196, 255, 0.35); color: #8fd3ff; }
+.touch-btn.nitro.down { background: rgba(95, 196, 255, 0.55); color: #fff; }
+.touch-btn.nitro.empty { opacity: 0.5; }
+.touch-btn.nitro .ti { fill: currentColor; stroke: none; }
+.nitro-ring {
+  position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; --fill: 100%;
+  background: conic-gradient(#5fc4ff var(--fill), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+}
+/* accélération auto : plus de pédale de gaz, le frein prend sa place */
+.touch.auto-gas .touch-btn.throttle { display: none; }
+.touch.auto-gas .touch-btn.brake { grid-area: gaz; width: calc(96px * var(--ts)); height: calc(96px * var(--ts)); }
+
+/* petits boutons du haut */
+.touch-top { position: absolute; top: calc(var(--haut) + 66px); right: var(--droite); display: flex; gap: 8px; }
+.touch-mini {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.32); background: rgba(17, 17, 17, 0.42);
+}
+.touch-mini .ti { width: 22px; height: 22px; }
+.touch-mini:active { background: rgba(242, 107, 58, 0.55); }
+
+/* invitation à tourner le téléphone */
+.rotate-hint {
+  position: absolute; left: 50%; top: 32%; transform: translateX(-50%); display: none; align-items: center; gap: 12px;
+  max-width: 82vw; padding: 12px 16px; border: 0; background: rgba(17, 17, 17, 0.78); color: #fff; font: 400 16px/1.25 var(--texte); text-align: left;
+}
+.rotate-hint .ti { width: 34px; height: 34px; flex: none; color: var(--orange); animation: rotate-hint 1.8s ease-in-out infinite; }
+@keyframes rotate-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { .rotate-hint:not(.gone) { display: flex; } }
+
+/* petits écrans en paysage : boutons un peu plus compacts */
+@media (max-height: 400px) {
+  .touch { --ts: 0.88; }
+  .touch[data-size='s'] { --ts: 0.76; }
+  .touch[data-size='l'] { --ts: 1.04; }
+}
+
+/* HUD réorganisé quand les commandes tactiles sont affichées */
+.touch-ui .hud-speed .nitro { display: none; } /* la jauge est autour du bouton Nitro */
+.touch-ui .hud-map { top: var(--haut); bottom: auto; pointer-events: none; }
+.touch-ui .hud-race { left: calc(var(--gauche) + 126px); }
+.touch-ui .hud-speed { right: auto; left: 50%; transform: translateX(-50%); align-items: center; }
+.touch-ui .speed-value { font-size: 46px; }
+.touch-ui .speed-dashes { display: none; }
+.touch-ui .gear-value { font-size: 18px; min-width: 26px; padding: 4px 0; }
+.touch-ui .hud-hint { bottom: calc(var(--bas) + 110px); }
+.touch-ui .hud-room { top: calc(var(--haut) + 118px); }
+@media (orientation: portrait) {
+  .touch-ui .hud-speed { top: calc(var(--haut) + 118px); bottom: auto; left: auto; right: var(--droite); transform: none; align-items: flex-end; }
+  .touch-ui .speed-value { font-size: 38px; }
+  .touch-pedals { padding: 6px; }
+  .touch-stick { width: 50%; top: 45%; }
+}
+
+/* fenêtre d'installation */
+.install-steps { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 8px; font: 400 16px/1.35 var(--texte); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+
+/* ---------- Téléphone en paysage : accueil sur deux colonnes ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .home { grid-template-columns: minmax(0, 1fr) minmax(210px, 290px); grid-template-rows: auto 1fr; row-gap: 0; padding-top: var(--haut); }
+  .home .wordmark { font-size: 46px; }
+  .home .wordmark-trace svg { width: 260px; height: 22px; }
+  .home .menu { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 34px; padding-bottom: 0; }
+  .home .menu-label { font-size: 25px; }
+  .home .menu-item { padding: 4px 0 7px; }
+  .home .menu-desc { display: none; }
+  .home-side { grid-row: 2; grid-column: 2; flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 0; }
+  .home-wallet .coins { font-size: 28px; }
+  .daily { padding: 10px 12px; min-width: 0; }
+  .daily-text { font-size: 16px; margin: 4px 0 8px; }
+  .home-pseudo { display: none; }
+}

@@ -3,13 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#24191f" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NeoDrift" />
     <meta name="description" content="NeoDrift : jeu de drift 3D low-poly, solo, dans le navigateur. Map libre, courses contre la montre et classement." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>NeoDrift</title>
     <style>
       /* Écran de chargement affiché avant même le téléchargement du jeu */
-      html, body { margin: 0; height: 100%; background: #111111; overflow: hidden; }
+      html, body { margin: 0; height: 100%; background: #111111; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
       #boot {
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: flex-start;
         justify-content: center; padding: 0 max(8vw, 28px); gap: 28px; color: #fff; z-index: 50;

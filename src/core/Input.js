@@ -29,7 +29,8 @@ export class Input {
     this.state = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
     this.keys = new Set();
     this.pressed = new Set(); // actions déclenchées depuis la dernière lecture
-    this.touch = { throttle: false, brake: false, handbrake: false, nitro: false, steer: 0 };
+    this.touch = { throttle: false, brake: false, handbrake: false, nitro: false, steer: 0, auto: false };
+    this.haptics = true; // vibrations du téléphone (option)
     this.padPrev = [];
     this.lastDevice = 'keyboard'; // 'keyboard' | 'gamepad' | 'touch'
     this.enabled = true; // désactivé pendant le compte à rebours et dans les menus
@@ -160,6 +161,8 @@ export class Input {
       this.lastDevice = 'touch';
     }
     if (this.touch.throttle) throttle = 1;
+    // accélération auto (téléphone) : coupée tant que le frein est appuyé (freinage, marche arrière)
+    if (this.touch.auto && !this.touch.brake && this.enabled) throttle = Math.max(throttle, 1);
     if (this.touch.brake) brake = 1;
     if (this.touch.handbrake) handbrake = true;
     if (this.touch.nitro) nitro = true;
@@ -194,6 +197,8 @@ export class Input {
 
   /** Vibration de la manette (si disponible). */
   rumble(durationMs, strong = 0.6, weak = 0.3) {
+    // téléphone : vibration courte pour les chocs (Android ; l'iPhone l'ignore)
+    if (this.lastDevice === 'touch' && this.haptics && navigator.vibrate && strong >= 0.3) navigator.vibrate(Math.min(120, durationMs * 0.5));
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const pad of pads) {
       const actuator = pad && pad.vibrationActuator;
