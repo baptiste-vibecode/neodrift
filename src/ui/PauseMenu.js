@@ -48,6 +48,7 @@ export class PauseMenu extends Screen {
                 h('span.menu-desc', `${m.room.players.length} pilote${m.room.players.length > 1 ? 's' : ''}${m.isHost ? ', tu es l’hôte' : ''}`),
               )
             : null,
+          h('button.menu-item', { type: 'button', onclick: () => this.ui.open('map') }, h('span.menu-label', 'Carte'), h('span.menu-desc', 'Toute la map (touche M)')),
           h('button.menu-item', { type: 'button', onclick: () => this.ui.open('options', { fromPause: true }) }, h('span.menu-label', 'Options')),
           h('button.menu-item', { type: 'button', onclick: () => g.goHome() }, h('span.menu-label', 'Quitter'), h('span.menu-desc', racing ? 'Abandonner la course' : 'Retour à l’accueil')),
         ),

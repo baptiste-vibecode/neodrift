@@ -15,6 +15,7 @@ const SHOULDER_DROP = 0.3; // l'accotement descend jusqu'au terrain
 export const LIFT = { highway: 0.05, col: 0.035, road: 0.025, street: 0.012 };
 const ASPHALT = { highway: '#3b3a40', col: '#45434a', road: '#424048', street: '#4c4950' };
 const SHOULDER_COLOR = '#8f8574';
+const SIDEWALK = { width: 3.0, curb: 0.28, color: new THREE.Color('#B7B0A3'), curbColor: new THREE.Color('#DCD6CB') };
 const MARK_WHITE = new THREE.Color('#f1ece2');
 const MARK_YELLOW = new THREE.Color('#F5D94A');
 
@@ -92,6 +93,7 @@ export class Roads {
     const markGeos = [];
     const bridgeGeos = [];
     const railGeos = [];
+    const sidewalkGeos = [];
     this.roadMeshes = [];
     this.physicsMeshes = []; // { vertices, indices } pour Rapier
     const pillarPositions = [];
@@ -159,6 +161,9 @@ export class Roads {
       // --- Marquage au sol
       this._markings(road, lift, markGeos);
 
+      // --- Trottoirs des rues du village
+      if (kind === 'street') this._sidewalks(road, lift, sidewalkGeos);
+
       // --- Ponts : flancs, dessous, piliers
       this._bridges(road, lift, bridgeGeos, pillarPositions);
 
@@ -178,6 +183,16 @@ export class Roads {
       this.markMesh = new THREE.Mesh(mergeGeometries(markGeos), markMat);
       this.markMesh.name = 'roadMarkings';
       this.group.add(this.markMesh);
+    }
+
+    if (sidewalkGeos.length) {
+      const walk = new THREE.Mesh(
+        mergeGeometries(sidewalkGeos),
+        new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      );
+      walk.receiveShadow = true;
+      walk.name = 'sidewalks';
+      this.group.add(walk);
     }
 
     const concrete = new THREE.MeshLambertMaterial({ color: '#b9b2a6', flatShading: true });
@@ -244,7 +259,7 @@ export class Roads {
   }
 
   /** Bande de marquage entre les abscisses k0 et k1, décalée de `offset` (m) du centre. */
-  _strip(road, lift, k0, k1, offset, width, color, out) {
+  _strip(road, lift, k0, k1, offset, width, color, out, withNormals = false) {
     const n = road.xs.length;
     const verts = [];
     const cols = [];
@@ -268,7 +283,50 @@ export class Roads {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     geo.setIndex(index);
     this._fixWinding(geo);
+    if (withNormals) geo.computeVertexNormals();
     out.push(geo);
+  }
+
+  /**
+   * Trottoirs pavés de part et d'autre d'une rue, interrompus aux croisements
+   * (là où une autre chaussée passe à moins d'un trottoir de distance).
+   */
+  _sidewalks(road, lift, out) {
+    const n = road.xs.length;
+    const hw = road.width / 2;
+    const others = this.data.roads.filter((r) => r !== road);
+    const blocked = (x, z) => {
+      for (const r of others) {
+        const lim = r.width / 2 + SIDEWALK.width + 0.4;
+        for (let i = 0; i < r.xs.length; i += 1) {
+          const dx = r.xs[i] - x;
+          const dz = r.zs[i] - z;
+          if (dx * dx + dz * dz < lim * lim) return true;
+        }
+      }
+      return false;
+    };
+    for (const side of [-1, 1]) {
+      let run = null;
+      const flush = () => {
+        if (run && run.k1 - run.k0 >= 2) {
+          this._strip(road, lift + 0.02, run.k0, run.k1, side * (hw + SIDEWALK.width / 2), SIDEWALK.width, SIDEWALK.color, out, true);
+          this._strip(road, lift + 0.03, run.k0, run.k1, side * (hw + SIDEWALK.curb / 2), SIDEWALK.curb, SIDEWALK.curbColor, out, true);
+        }
+        run = null;
+      };
+      for (let k = 0; k < n; k++) {
+        const f = this._frame(road, k);
+        const o = side * (hw + SIDEWALK.width / 2);
+        if (blocked(road.xs[k] + f.rx * o, road.zs[k] + f.rz * o)) {
+          flush();
+          continue;
+        }
+        if (!run) run = { k0: k, k1: k };
+        else run.k1 = k;
+      }
+      flush();
+    }
   }
 
   _markings(road, lift, out) {

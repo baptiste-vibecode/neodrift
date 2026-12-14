@@ -12,14 +12,15 @@ const KEY_BINDINGS = {
   camera: ['KeyC'],
   pause: ['Escape', 'KeyP'],
   horn: ['KeyH'],
+  map: ['KeyM'],
 };
 
 // Boutons de la manette au format « standard » du navigateur
-const PAD = { A: 0, B: 1, X: 2, Y: 3, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const STICK_DEADZONE = 0.16;
 
 /** Intentions ponctuelles (déclenchées une fois par appui). */
-const ACTIONS = ['reset', 'camera', 'pause', 'horn'];
+const ACTIONS = ['reset', 'camera', 'pause', 'horn', 'map'];
 
 export class Input {
   constructor() {
@@ -120,6 +121,7 @@ export class Input {
       if (justDown(PAD.B)) this.pressed.add('camera');
       if (justDown(PAD.START)) this.pressed.add('pause');
       if (justDown(PAD.X)) this.pressed.add('horn');
+      if (justDown(PAD.SELECT)) this.pressed.add('map');
 
       // Navigation dans les menus à la manette (croix, stick, A pour valider, B pour revenir)
       const stickDir = (axis, neg, pos) => {

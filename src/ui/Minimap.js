@@ -2,32 +2,16 @@
 // puis chaque image n'en copie qu'un morceau, tourné pour que l'avant de la voiture pointe vers le haut.
 
 import { WORLD } from '../config/settings.js';
+import { KIT_SPECS, footprintCorners } from '../world/kitSpecs.js';
 
 const BASE = 1024; // taille de l'image de la map (px)
-const GRID = 256; // échantillons de relief par côté
 const COLORS = { grass: [88, 120, 78], sand: [176, 148, 102], rock: [110, 110, 116], snow: [210, 212, 218] };
 const WATER = [52, 86, 120];
 
-export class Minimap {
-  /**
-   * @param {HTMLCanvasElement} canvas  canvas affiché dans le HUD
-   * @param {object} data  données de la map (World.data)
-   */
-  constructor(canvas, data, { range = 230 } = {}) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.data = data;
-    this.range = range; // rayon affiché en mètres
-    this.half = data.half;
-    this.base = this._renderBase();
-    this.markers = []; // entrées de course
-    this.others = []; // autres joueurs du salon multijoueur
-    this.target = null; // prochain point de passage
-  }
-
-  _renderBase() {
-    const { data } = this;
-    const size = this.half * 2;
+export function renderMapBase(data, structures = [], BASE = 1024) {
+    const half = data.half;
+    const size = half * 2;
+    const GRID = Math.min(512, BASE / 4); // échantillons de relief par côté
     // relief : petite image agrandie avec lissage
     const small = document.createElement('canvas');
     small.width = GRID;
@@ -36,8 +20,8 @@ export class Minimap {
     const img = sctx.createImageData(GRID, GRID);
     for (let j = 0; j < GRID; j++) {
       for (let i = 0; i < GRID; i++) {
-        const x = -this.half + ((i + 0.5) / GRID) * size;
-        const z = -this.half + ((j + 0.5) / GRID) * size;
+        const x = -half + ((i + 0.5) / GRID) * size;
+        const z = -half + ((j + 0.5) / GRID) * size;
         const hgt = data.heightAt(x, z);
         let c = hgt < WORLD.waterLevel + 0.05 ? WATER : COLORS[data.surfaceAt(x, z)] || COLORS.grass;
         // ombrage léger selon la pente (lumière venant du nord-ouest)
@@ -70,8 +54,8 @@ export class Minimap {
         ctx.lineWidth = Math.max(2, road.width * k * 0.9) + pass.extra;
         ctx.beginPath();
         for (let i = 0; i < road.xs.length; i++) {
-          const px = (road.xs[i] + this.half) * k;
-          const pz = (road.zs[i] + this.half) * k;
+          const px = (road.xs[i] + half) * k;
+          const pz = (road.zs[i] + half) * k;
           if (i === 0) ctx.moveTo(px, pz);
           else ctx.lineTo(px, pz);
         }
@@ -79,7 +63,45 @@ export class Minimap {
         ctx.stroke();
       }
     }
+    // bâtiments (vus de dessus)
+    for (const s of structures) {
+      const spec = KIT_SPECS[s.asset];
+      if (!spec || spec.small || spec.water) continue;
+      const pts = footprintCorners(s.asset, s.x, s.z, s.rot);
+      ctx.beginPath();
+      pts.forEach(([x, z], i) => {
+        const px = (x + half) * k;
+        const pz = (z + half) * k;
+        if (i === 0) ctx.moveTo(px, pz);
+        else ctx.lineTo(px, pz);
+      });
+      ctx.closePath();
+      ctx.fillStyle = s.colors?.roof || ROOF_TONE[s.asset] || '#B8AE9F';
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.6, BASE / 1600);
+      ctx.strokeStyle = 'rgba(17,17,17,0.6)';
+      ctx.stroke();
+    }
     return base;
+}
+
+const ROOF_TONE = { church: '#A84B3A', townhall: '#4A4F5E', garage: '#F26B3A', station_canopy: '#E8E4DC', turbine: '#F4F1EC', silo: '#C7C3BC', tank: '#E6E2DA', warehouse: '#7B7F86', container: '#B44A35', barn: '#8E3B2F' };
+
+export class Minimap {
+  /**
+   * @param {HTMLCanvasElement} canvas  canvas affiché dans le HUD
+   * @param {object} data  données de la map (World.data)
+   */
+  constructor(canvas, data, { range = 230, structures = [] } = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.data = data;
+    this.range = range; // rayon affiché en mètres
+    this.half = data.half;
+    this.base = renderMapBase(data, structures, BASE);
+    this.markers = []; // entrées de course
+    this.others = []; // autres joueurs du salon multijoueur
+    this.target = null; // prochain point de passage
   }
 
   /** Taille d'affichage (appelée au redimensionnement). */

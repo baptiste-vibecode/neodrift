@@ -6,6 +6,7 @@ import { Terrain } from './Terrain.js';
 import { Roads } from './Roads.js';
 import { RoadDressing } from './RoadDressing.js';
 import { Props } from './Props.js';
+import { loadWorldKit } from './kit.js';
 import { Sky } from './Sky.js';
 import { Collectibles } from './Collectibles.js';
 import { WORLD } from '../config/settings.js';
@@ -26,6 +27,7 @@ export class World {
    */
   async build(RAPIER, physics, renderer, collectedIds, onProgress) {
     onProgress(0, 'Modelage du relief…');
+    const kitLoading = loadWorldKit(); // téléchargé pendant la construction du relief
     await nextFrame();
     this.data = buildWorldData();
     onProgress(0.3, 'Pose du relief…');
@@ -40,7 +42,9 @@ export class World {
     this.roadColliders = this.roads.createColliders(RAPIER, physics);
     this.dressing = new RoadDressing(this.roads, this.data, this.quality);
     this.scene.add(this.dressing.group);
-    onProgress(0.65, 'Plantation des arbres…');
+    onProgress(0.6, 'Construction du village…');
+    await kitLoading;
+    onProgress(0.68, 'Plantation des arbres…');
     await nextFrame();
     this.props = new Props(this.data, this.quality);
     this.scene.add(this.props.group);

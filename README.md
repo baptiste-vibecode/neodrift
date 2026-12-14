@@ -25,6 +25,7 @@ les sons et la musique sont fabriqués par le code ; les polices Barlow (licence
 | Changer de caméra | C | B / Rond | Bouton caméra |
 | Klaxon | H | X / Carré | — |
 | Pause | Échap ou P | Start | Bouton pause |
+| Carte complète | M | Select / Share | Toucher la mini-carte |
 
 Dans les menus : flèches, stick ou croix directionnelle pour se déplacer, Entrée ou A pour valider,
 Échap ou B pour revenir.
@@ -227,6 +228,24 @@ Ajoute `--only pulse` pour ne reconstruire qu'une voiture. Le jeu applique ses p
 (peinture choisie, feux animés) ; si un fichier manque, la voiture construite dans le code prend le relais.
 Les réglages du post-traitement (bloom, étalonnage, vignette) sont dans `RENDER` et ceux de
 l'habillage des routes dans `ROAD_DRESSING` (`src/config/settings.js`).
+
+## Décor de la map (Blender)
+
+Tous les bâtiments et objets du décor (61 modèles : maisons, commerces, mairie, église, fontaine,
+fermes, silos, chalets, maisons du lac, pontons, phare, entrepôts, conteneurs, éoliennes, pylônes,
+lampadaires, bancs, clôtures, arbres, rochers…) sont modélisés dans Blender par
+`tools/blender/build_world.py` et exportés dans `public/models/world/kit.glb`.
+Pour les régénérer, depuis Blender (scène dédiée, la scène ouverte n'est pas touchée) :
+
+```
+blender --background --python tools/blender/build_world.py -- --out public/models/world
+```
+
+Chaque matériau porte un « rôle » (`wall`, `roof`, `glass`, `glow`…) que le jeu recolore
+(façades, toits, fenêtres allumées). L'emprise et les obstacles physiques de chaque modèle sont dans
+`src/world/kitSpecs.js`, leur placement dans `src/world/propLayout.js` (village, fermes et champs,
+lac, zone industrielle, éoliennes, hameaux le long des routes). `npm run check:map` vérifie que rien
+ne bloque une route ni un NeoCoin.
 
 ## Vérifications
 

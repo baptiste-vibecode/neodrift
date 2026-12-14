@@ -34,6 +34,7 @@ import { ShopScreen } from '../ui/ShopScreen.js';
 import { LeaderboardScreen } from '../ui/LeaderboardScreen.js';
 import { OptionsScreen } from '../ui/OptionsScreen.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
+import { MapScreen } from '../ui/MapScreen.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
 
@@ -161,6 +162,7 @@ export class Game {
       leaderboard: LeaderboardScreen,
       options: OptionsScreen,
       pause: PauseMenu,
+      map: MapScreen,
       results: ResultsScreen,
       multi: MultiScreen,
     };
@@ -228,6 +230,11 @@ export class Game {
     if (input.consume('pause')) {
       if (driving) this.ui.open('pause');
       else if (this.ui.top === this.ui.screens.pause) this.ui.close();
+    }
+    // carte complète : M (ou Select) l'ouvre en conduite et la referme
+    if (input.consume('map')) {
+      if (driving) this.ui.open('map');
+      else if (this.ui.top === this.ui.screens.map) this.ui.close();
     }
     if (driving) {
       if (input.consume('camera')) {

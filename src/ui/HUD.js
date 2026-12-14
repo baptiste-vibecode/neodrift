@@ -18,7 +18,7 @@ export class HUD {
     this.cache = {};
     this.el = this._build();
     ui.hudLayer.append(this.el);
-    this.minimap = new Minimap(this.mapCanvas, this.game.world.data);
+    this.minimap = new Minimap(this.mapCanvas, this.game.world.data, { structures: this.game.world.props.layout.structures });
     this.minimap.markers = this.game.race.entries.markers;
     this._resize();
     window.addEventListener('resize', () => this._resize());
@@ -50,7 +50,7 @@ export class HUD {
     this.center = h('div.hud-center', { 'aria-live': 'assertive' });
     this.hint = h('div.hud-hint');
     this.fps = import.meta.env.DEV ? h('div.hud-fps') : null;
-    this.mapCanvas = h('canvas.hud-map', { 'aria-hidden': 'true' });
+    this.mapCanvas = h('canvas.hud-map', { title: 'Carte complète (M)', onclick: () => this.ui.open('map') });
     return h(
       'div.hud',
       h('div.hud-coins', coinIcon(18), this.coinValue, this.coinPop),

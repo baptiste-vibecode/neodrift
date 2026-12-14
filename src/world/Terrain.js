@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { WORLD } from '../config/settings.js';
 import { SURFACE } from './heightmap.js';
+import { FIELDS, PAVED } from './propLayout.js';
 import { fbm } from '../utils/math.js';
 import { GROUPS, groups } from '../vehicle/CarPhysics.js';
 
@@ -22,6 +23,28 @@ const COLORS = {
   snow: new THREE.Color('#EEEAE6'),
   lakeBed: new THREE.Color('#5d7f7a'),
 };
+
+// Champs cultivés : deux teintes en rangs alternés
+export const FIELD_COLORS = {
+  wheat: [new THREE.Color('#D9B45A'), new THREE.Color('#C9A24A')],
+  plow: [new THREE.Color('#7A5A40'), new THREE.Color('#644832')],
+  green: [new THREE.Color('#86B86C'), new THREE.Color('#6E9F56')],
+  rape: [new THREE.Color('#E8D23A'), new THREE.Color('#C9BC3A')],
+};
+const PAVED_COLORS = PAVED.map((p) => new THREE.Color(p.color));
+
+function fieldAt(x, z) {
+  for (const f of FIELDS) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f;
+  return null;
+}
+
+function pavedAt(x, z) {
+  for (let i = 0; i < PAVED.length; i++) {
+    const p = PAVED[i];
+    if (p.type === 'circle' ? Math.hypot(x - p.x, z - p.z) <= p.r : x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return i;
+  }
+  return -1;
+}
 
 export class Terrain {
   /**
@@ -73,6 +96,13 @@ export class Terrain {
             c.copy(COLORS.grass[k]);
             // l'herbe s'éclaircit et jaunit un peu en altitude
             if (h > 40) c.lerp(COLORS.grass[3], Math.min(1, (h - 40) / 40) * 0.5);
+            const f = fieldAt(x, z);
+            if (f) {
+              c.copy(FIELD_COLORS[f.kind][0]);
+              c.offsetHSL(0, 0, (n - 0.5) * 0.04);
+            }
+            const p = pavedAt(x, z);
+            if (p >= 0) c.copy(PAVED_COLORS[p]).offsetHSL(0, 0, (n - 0.5) * 0.03);
           }
         }
         colors[i * 3] = c.r;

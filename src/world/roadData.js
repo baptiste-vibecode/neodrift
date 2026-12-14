@@ -111,6 +111,8 @@ export const ROAD_DEFS = [
   { id: 'rue-est', name: 'Rue de la station', kind: 'street', width: 8, closed: false, maxGrade: 0.06, smooth: 20, points: [[-90, 250], [-90, 410]] },
   { id: 'rue-haute', name: 'Rue haute', kind: 'street', width: 8, closed: false, maxGrade: 0.06, smooth: 20, points: [[-290, 250], [-90, 250]] },
   { id: 'rue-basse', name: 'Rue basse', kind: 'street', width: 8, closed: false, maxGrade: 0.06, smooth: 20, points: [[-290, 410], [-90, 410]] },
+  // Zone industrielle, branchée sur la route du nord
+  { id: 'rue-entrepots', name: 'Rue des entrepôts', kind: 'street', width: 8, closed: false, maxGrade: 0.06, smooth: 20, points: [[-163, -90], [-250, -90], [-338, -90]] },
 ];
 
 /** Points du tour du lac : une ellipse légèrement irrégulière autour du lac. */
