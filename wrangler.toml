@@ -1,0 +1,13 @@
+# Configuration Cloudflare Pages (site + fonctions /api) et base D1 du classement.
+# Voir README.md, section « Déploiement sur Cloudflare ».
+name = "neodrift"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "neodrift-scores"
+# Identifiant donné par « npx wrangler d1 create neodrift-scores » : à recopier ici avant le
+# premier déploiement. En local (npm run api), n'importe quelle valeur fonctionne.
+database_id = "0b89f47e-3416-4cd1-ab74-92371934f06a"
+migrations_dir = "migrations"

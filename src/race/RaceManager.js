@@ -1,0 +1,211 @@
+// Déroulement d'une course contre la montre (Game Forge · threejs-gameplay-systems) :
+// placement sur la grille → compte à rebours 3-2-1 → chronomètre à la milliseconde →
+// points de passage dans l'ordre (écart vert/rouge avec le record) → tours → arrivée.
+// « Recommencer » relance instantanément. Le meilleur temps est rejoué par un fantôme.
+// Le chronomètre avance au pas fixe de la physique : il ne dépend pas des images par seconde.
+
+import { RACES, medalFor } from '../config/races.js';
+import { TRACKS, buildGates, buildRoute } from './trackUtils.js';
+import { Checkpoints, RaceEntries, routeFrame } from './Checkpoints.js';
+import { GhostPlayer, GhostRecorder } from './Ghost.js';
+
+const COUNTDOWN = 3; // secondes
+
+export class RaceManager {
+  /**
+   * @param {object} game  le jeu (monde, voiture, son, caméra…)
+   */
+  constructor(game) {
+    this.game = game;
+    this.checkpoints = new Checkpoints(game.scene, game.world);
+    // parcours de chaque course (routes mises bout à bout), calculés une fois
+    this.routes = Object.fromEntries(Object.values(TRACKS).map((t) => [t.id, buildRoute(t, game.world.data.roads)]));
+    this.entries = new RaceEntries(game.scene, this.routes, TRACKS);
+    this.ghost = new GhostPlayer(game.scene);
+    this.recorder = new GhostRecorder();
+    this.state = 'idle'; // 'idle' | 'countdown' | 'running' | 'finished'
+    this.listeners = {};
+    this.time = 0;
+    this._prev = { x: 0, y: 0, z: 0 };
+  }
+
+  on(event, fn) {
+    (this.listeners[event] ||= []).push(fn);
+  }
+
+  _emit(event, payload) {
+    for (const fn of this.listeners[event] || []) fn(payload);
+  }
+
+  get active() {
+    return this.state !== 'idle';
+  }
+
+  get race() {
+    return this.trackId ? RACES[this.trackId] : null;
+  }
+
+  /**
+   * Lance une course.
+   * @param {string} trackId
+   * @param {object} opts  { best: { timeMs, splits } | null, ghost: données | null, showGhost: bool }
+   */
+  start(trackId, opts = {}) {
+    const g = this.game;
+    this.trackId = trackId;
+    this.track = TRACKS[trackId];
+    this.route = this.routes[trackId];
+    this.gates = buildGates(this.track, this.route.length);
+    this.best = opts.best || null;
+    this.showGhost = opts.showGhost !== false;
+    this.ghost.load(opts.ghost || null);
+    this.checkpoints.setup(this.track, this.gates, this.route);
+    this.entries.setVisible(false);
+    this._placeOnGrid();
+    this.splits = [];
+    this.lap = 1;
+    this.time = 0; // ms de course
+    this.countdown = COUNTDOWN;
+    this.lastBeep = COUNTDOWN + 1;
+    this.lastGateIndex = -1;
+    this.recorder.reset();
+    this.state = 'countdown';
+    g.drift.reset();
+    g.effects.clear();
+    g.world.props.resetCones();
+    this._emit('start', { trackId, race: this.race, gates: this.gates.length, laps: this.track.laps });
+  }
+
+  /** Recommence immédiatement la même course. */
+  restart() {
+    if (!this.trackId) return;
+    this.start(this.trackId, { best: this.best, ghost: this.ghost.data, showGhost: this.showGhost });
+  }
+
+  /** Quitte la course et revient en balade libre. */
+  abort() {
+    if (this.state === 'idle') return;
+    this.state = 'idle';
+    this.checkpoints.clear();
+    this.ghost.unload();
+    this.entries.setVisible(true);
+    this.entries.disarmAll();
+    this.trackId = null;
+    this._emit('abort');
+  }
+
+  _placeOnGrid() {
+    const g = this.game;
+    const f = routeFrame(this.route, this.track.start - this.track.gridBack);
+    const car = g.carPhysics;
+    car.place(f.x, f.y + car.rideHeight + 0.15, f.z, f.dx, f.dz);
+    g.cameraRig.snap();
+    this._prev = { x: f.x, y: f.y, z: f.z };
+  }
+
+  /** Point de réapparition pendant la course : le dernier point de passage franchi. */
+  respawnPoint() {
+    const idx = this.checkpoints.next - 1;
+    const s = idx >= 0 ? this.gates[idx].s : this.track.start - this.track.gridBack;
+    const f = routeFrame(this.route, s + 2);
+    return { x: f.x, y: f.y, z: f.z, dx: f.dx, dz: f.dz };
+  }
+
+  /** Commandes de la voiture pendant le compte à rebours : immobile. */
+  filterInput(input) {
+    if (this.state === 'countdown') return { throttle: 0, brake: 1, steer: input.steer, handbrake: true };
+    if (this.state === 'finished') return { throttle: 0, brake: 0.6, steer: 0, handbrake: false };
+    return input;
+  }
+
+  /** Pas de physique (après world.step). */
+  fixedUpdate(dt) {
+    const g = this.game;
+    const car = g.carPhysics;
+    if (this.state === 'countdown') {
+      this.countdown -= dt;
+      const n = Math.ceil(this.countdown);
+      if (n < this.lastBeep && n > 0) {
+        this.lastBeep = n;
+        g.audio.play('countdown');
+        this._emit('countdown', n);
+      }
+      if (this.countdown <= 0) {
+        this.state = 'running';
+        this.time = 0;
+        g.audio.play('go');
+        this._emit('go');
+      }
+      this._prev = { x: car.currPos.x, y: car.currPos.y, z: car.currPos.z };
+      return;
+    }
+    if (this.state !== 'running') return;
+    const prevTime = this.time;
+    this.time += dt * 1000;
+    const p = car.currPos;
+    const frac = this.checkpoints.test(this._prev, p);
+    this._prev = { x: p.x, y: p.y, z: p.z };
+    this.recorder.sample(this.time, p, car.currQuat);
+    if (frac < 0) return;
+    // temps exact du franchissement, à la milliseconde
+    const t = Math.round(prevTime + (this.time - prevTime) * frac);
+    const index = this.checkpoints.next;
+    const gate = this.gates[index];
+    this.splits.push(t);
+    const bestSplit = this.best?.splits?.[index];
+    const delta = Number.isFinite(bestSplit) ? t - bestSplit : null;
+    this.checkpoints.advance();
+    if (gate.kind === 'finish') {
+      this._finish(t);
+      return;
+    }
+    if (gate.kind === 'lap') {
+      this.lap++;
+      g.audio.play('checkpoint', { rate: 1.12 });
+      this._emit('lap', { lap: this.lap, laps: this.track.laps, timeMs: t, delta });
+    } else {
+      g.audio.play('checkpoint');
+    }
+    this._emit('split', { index, timeMs: t, delta, total: this.gates.length, lap: this.lap });
+  }
+
+  _finish(timeMs) {
+    const g = this.game;
+    this.time = timeMs;
+    this.state = 'finished';
+    g.audio.play('finish');
+    const medal = medalFor(this.trackId, timeMs);
+    const isBest = !this.best || timeMs < this.best.timeMs;
+    const ghostData = isBest ? this.recorder.export(g.carId, g.look, timeMs) : null;
+    const result = {
+      trackId: this.trackId,
+      race: this.race,
+      timeMs,
+      splits: [...this.splits],
+      medal,
+      isBest,
+      previousBest: this.best ? this.best.timeMs : null,
+      ghost: ghostData,
+      driftPoints: g.drift.total + g.drift.pending,
+      car: g.carId,
+    };
+    if (isBest) this.best = { timeMs, splits: [...this.splits] };
+    this.checkpoints.clear();
+    this._emit('finish', result);
+  }
+
+  /** Mise à jour à chaque image (fantôme, flèche, entrées de course). */
+  frameUpdate(dt, elapsed, carPos, camera) {
+    if (this.state === 'idle') {
+      const hit = this.entries.update(elapsed, carPos, camera);
+      if (hit) this._emit('entry', hit);
+      return;
+    }
+    if (this.state === 'running' || this.state === 'countdown') this.checkpoints.updateArrow(carPos, elapsed);
+    this.ghost.update(this.state === 'countdown' ? 0 : this.time, this.showGhost && this.state !== 'finished');
+  }
+
+  setGhostVisible(v) {
+    this.showGhost = v;
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- NeoDrift : un soleil couchant traversé par une trace de drift -->
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2A07B"/>
+      <stop offset="1" stop-color="#F26B3A"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#111111"/>
+  <circle cx="32" cy="34" r="17" fill="url(#ciel)"/>
+  <path d="M6 46 C 20 40, 30 52, 58 38" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+  <path d="M6 46 C 20 40, 30 52, 58 38" fill="none" stroke="#F5D94A" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

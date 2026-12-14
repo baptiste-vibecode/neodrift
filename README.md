@@ -1,0 +1,230 @@
+# NeoDrift
+
+Jeu de voiture en 3D low-poly qui se joue dans le navigateur, seul, au clavier, à la manette ou au doigt.
+On roule librement sur une carte de 2 × 2 km (village, col de montagne, lac, plaine de sable, boucle rapide),
+on enchaîne les drifts, on ramasse des NeoCoins et on court contre la montre sur deux épreuves
+dont les meilleurs temps partent dans un classement en ligne.
+
+- **Sprint du Col** : point à point, du village au sommet du col (environ 1:30 à 2:00 pour un premier essai).
+- **Circuit du Lac** : 3 tours autour du lac (environ 2:30 à 3:00).
+
+Tout est gratuit : aucun service payant, aucune clé d'API, aucun asset payant. Les modèles 3D, les textures,
+les sons et la musique sont fabriqués par le code ; les polices Barlow (licence SIL OFL) sont livrées avec le jeu.
+
+## Commandes
+
+| Action | Clavier | Manette | Tactile |
+| --- | --- | --- | --- |
+| Accélérer | Z, W ou ↑ | Gâchette droite | Pédale droite |
+| Freiner, marche arrière | S ou ↓ | Gâchette gauche | Pédale gauche |
+| Tourner | Q, A, D ou ← → | Stick gauche | Stick à gauche de l'écran |
+| Frein à main (drift) | Espace | A / Croix | Bouton frein à main |
+| Replacer la voiture | R | Y / Triangle | Bouton ↺ |
+| Changer de caméra | C | B / Rond | Bouton caméra |
+| Klaxon | H | X / Carré | — |
+| Pause | Échap ou P | Start | Bouton pause |
+
+Dans les menus : flèches, stick ou croix directionnelle pour se déplacer, Entrée ou A pour valider,
+Échap ou B pour revenir.
+
+## Installation
+
+Il faut [Node.js](https://nodejs.org) 20.19 ou plus récent (npm est fourni avec).
+
+```bash
+npm install
+```
+
+## Lancer le jeu en local
+
+```bash
+npm run dev
+```
+
+Ouvrir l'adresse affichée (par défaut http://localhost:5173). Le jeu fonctionne entièrement sans serveur :
+si le classement n'est pas lancé, les temps sont gardés dans le navigateur et envoyés plus tard.
+
+Pour tester la version finale (fichiers optimisés) :
+
+```bash
+npm run build
+npm run preview
+```
+
+## Classement en local (base D1)
+
+Le classement est une fonction Cloudflare Pages (`functions/api/scores.js`) reliée à une base D1
+(SQLite). Wrangler (installé avec le projet) les fait tourner sur votre machine, sans compte Cloudflare.
+
+Dans un premier terminal, une seule fois puis après chaque changement de la base :
+
+```bash
+npm run build
+npm run db:local      # crée les tables de migrations/0001_scores.sql dans .wrangler/
+```
+
+Puis lancer le serveur du classement (port 8788) :
+
+```bash
+npm run api
+```
+
+Dans un second terminal, `npm run dev` : le serveur de développement redirige `/api` vers le port 8788.
+On peut aussi jouer directement sur http://localhost:8788 (version construite + classement).
+
+Pour vérifier le serveur, avec `npm run api` lancé :
+
+```bash
+npm run test:api
+```
+
+### Ce que vérifie le serveur
+
+- Pseudo de 3 à 16 caractères (lettres, chiffres, espace, `_ . -`), filtré contre les insultes, et unique :
+  « Neo Drift » et « neodrift » sont le même pseudo. Il est choisi au premier lancement et modifiable dans Options.
+- Un seul temps par pilote et par course : le meilleur. Un temps moins bon ne remplace rien.
+- Temps minimal par course (`minTimeMs` dans `src/config/races.js`).
+- Temps de passage cohérents : chaque tronçon entre deux portes doit être possible à la vitesse maximale
+  du jeu, sur le vrai tracé recalculé par le serveur.
+- Un envoi toutes les 30 secondes par adresse IP. L'adresse n'est jamais enregistrée : seule une empreinte
+  SHA-256 salée est gardée, effacée au bout d'un jour.
+
+Le jeu affiche le Top 50 de chaque course et, si vous n'y êtes pas, votre propre ligne avec votre rang.
+Sans connexion, le meilleur temps de chaque course attend dans la sauvegarde et part dès que le réseau revient.
+
+## Déploiement sur Cloudflare (offre gratuite)
+
+Il faut un compte Cloudflare gratuit. Toutes les commandes passent par Wrangler, déjà installé.
+
+1. Se connecter :
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. Créer la base du classement :
+
+   ```bash
+   npx wrangler d1 create neodrift-scores
+   ```
+
+   Recopier l'identifiant affiché (`database_id`) dans `wrangler.toml`, à la place de
+   `00000000-0000-0000-0000-000000000000`.
+
+3. Créer les tables dans la base en ligne :
+
+   ```bash
+   npm run db:remote
+   ```
+
+4. Construire et publier le site avec ses fonctions :
+
+   ```bash
+   npm run build
+   npx wrangler pages deploy dist
+   ```
+
+   Au premier déploiement, Wrangler propose de créer le projet Pages « neodrift ». Le site est ensuite en ligne
+   sur `https://neodrift.pages.dev` (ou un nom proche si celui-ci est pris).
+
+5. Facultatif mais conseillé : choisir un sel secret pour les empreintes d'adresse IP.
+
+   ```bash
+   npx wrangler pages secret put IP_SALT
+   ```
+
+   Taper une phrase longue et aléatoire. Sans ce secret, un sel par défaut est utilisé.
+
+**Déployer depuis GitHub** : dans le tableau de bord Cloudflare, *Workers & Pages* → *Créer* → *Pages* →
+*Se connecter à Git*, choisir le dépôt, commande de build `npm run build`, dossier de sortie `dist`.
+Cloudflare lit `wrangler.toml` et relie la base D1 ; chaque `git push` republie le jeu.
+Penser à lancer `npm run db:remote` à chaque nouvelle migration.
+
+L'offre gratuite de Cloudflare (Pages, Functions et D1) suffit largement pour ce jeu.
+
+## Sauvegarde
+
+La progression (NeoCoins, voitures, améliorations, apparences, records, fantômes, options) est enregistrée
+dans le navigateur (`localStorage`), avec une copie de secours en cas de sauvegarde abîmée.
+
+Pour changer d'appareil : **Options** → **Exporter** copie un code de sauvegarde (`ND1-…`) ; sur l'autre
+appareil, **Options** → **Importer** et coller le code. Le code est compressé et vérifié avant d'être chargé.
+
+## NeoCoins
+
+| Gain | NeoCoins |
+| --- | --- |
+| Course terminée | 50 |
+| Première médaille bronze / argent / or | 50 / 100 / 200 |
+| Nouveau record personnel | 75 |
+| Drift | 1 par tranche de 1 000 points, 150 par heure de jeu au plus |
+| NeoCoin caché (30 sur la carte) | 25, plus 500 pour les avoir tous |
+| Défi du jour | 100 |
+| Classement : Top 50 / 10 / 3 / 1er (une fois par palier et par course) | 25 / 75 / 150 / 300 |
+
+On les dépense dans la **Boutique** (voitures : Vandal 1 500, Titan 2 500, Kaze 4 000, Nova GT 10 000 ;
+peintures, jantes, traînées, klaxons) et au **Garage** (moteur, transmission, pneus, suspension, poids).
+Tous les montants se règlent dans `src/config/`.
+
+## Réglages et qualité graphique
+
+Au premier lancement, le jeu choisit la qualité (basse, moyenne, haute) selon l'appareil. S'il descend
+longtemps sous 42 images par seconde, il passe à la qualité inférieure et le signale. On peut choisir
+la qualité à la main dans **Options**. En développement, un compteur d'images par seconde s'affiche en bas.
+
+Tous les réglages de conduite, de caméra, d'économie et de qualité sont dans `src/config/`
+(`cars.js`, `upgrades.js`, `races.js`, `rewards.js`, `cosmetics.js`, `settings.js`).
+
+## Voitures 3D (Blender)
+
+Les carrosseries des cinq voitures sont modélisées dans Blender par un script reproductible,
+puis exportées en GLB dans `public/models/cars/`. Pour les régénérer après avoir modifié
+les profils (`PROFILES` dans le script) :
+
+```
+blender --background --python tools/blender/build_cars.py -- --out public/models/cars
+```
+
+Ajoute `--only pulse` pour ne reconstruire qu'une voiture. Le jeu applique ses propres matériaux
+(peinture choisie, feux animés) ; si un fichier manque, la voiture construite dans le code prend le relais.
+Les réglages du post-traitement (bloom, étalonnage, vignette) sont dans `RENDER` et ceux de
+l'habillage des routes dans `ROAD_DRESSING` (`src/config/settings.js`).
+
+## Vérifications
+
+| Commande | Ce qu'elle vérifie |
+| --- | --- |
+| `npm run build` | Le jeu se construit sans erreur. |
+| `npm run check:map` | Routes, pentes, portes de course et emplacements des NeoCoins de la carte. |
+| `npm run bot` | Un pilote automatique termine les deux courses avec chaque voiture, sans tricher. |
+| `node scripts/drive-test.mjs` | Accélération, vitesse maximale, freinage, virage et drift de chaque voiture. |
+| `npm run test:economy` | Gains, plafonds, boutique, garage, sauvegarde de secours, migration, code d'export. |
+| `npm run test:api` | Le serveur du classement (à lancer avec `npm run api`). |
+
+Mesures sur la version construite : environ 6 Mo au total (1,9 Mo transférés grâce à la compression),
+jeu prêt en moins d'une seconde en local, entre 80 et 180 appels de dessin par image selon la zone et la qualité.
+
+## Organisation du code
+
+```
+index.html               écran de chargement
+src/main.js              démarrage
+src/config/              tous les réglages (voitures, courses, gains, qualité, caméra…)
+src/core/                boucle de jeu, rendu, entrées, son, caméra, qualité automatique
+src/world/               relief, routes, décor, ciel, NeoCoins cachés
+src/vehicle/             modèles des voitures, physique (Rapier), drift, effets
+src/race/                courses, portes, fantôme
+src/economy/             porte-monnaie, gains, boutique, garage
+src/save/                sauvegarde locale et code d'export
+src/net/                 classement en ligne et règles de pseudo (partagées avec le serveur)
+src/ui/                  menus, HUD, mini-carte, commandes tactiles, styles
+functions/api/scores.js  serveur du classement (Cloudflare Pages Functions)
+migrations/              tables de la base D1
+scripts/                 tests, pilote automatique, génération des sons
+public/                  sons et icône
+```
+
+## Technologies
+
+[Three.js](https://threejs.org) pour la 3D, [Rapier](https://rapier.rs) pour la physique, [Vite](https://vite.dev)
+pour le développement et la construction, Cloudflare Pages Functions et D1 pour le classement.

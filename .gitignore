@@ -1,0 +1,20 @@
+# Dépendances et sorties de build
+node_modules/
+dist/
+
+# Fichiers locaux de Wrangler (base D1 locale, caches)
+.wrangler/
+.dev.vars
+
+# Journaux et fichiers système
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Réglages locaux de l’assistant de développement
+.claude/
