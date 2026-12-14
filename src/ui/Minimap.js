@@ -21,6 +21,7 @@ export class Minimap {
     this.half = data.half;
     this.base = this._renderBase();
     this.markers = []; // entrées de course
+    this.others = []; // autres joueurs du salon multijoueur
     this.target = null; // prochain point de passage
   }
 
@@ -130,6 +131,7 @@ export class Minimap {
       }
     };
     for (const m of this.markers) dot(m.x, m.z, '#F26B3A', 5 * (W / 160), true);
+    for (const o of this.others) dot(o.x, o.z, '#8FD3FF', 4.5 * (W / 160), true);
     if (this.target) dot(this.target.x, this.target.z, '#F5D94A', 5.5 * (W / 160), true);
     ctx.restore();
 

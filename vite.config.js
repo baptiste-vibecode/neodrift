@@ -10,6 +10,8 @@ export default defineConfig({
     // En local, /api est renvoyé vers `npm run api` (Cloudflare Pages Functions + D1 locale).
     // Si ce serveur n'est pas lancé, le jeu passe simplement en mode hors ligne.
     proxy: {
+      // salons multijoueur (WebSocket) : npm run multi. Avant « /api » : la première règle qui correspond gagne.
+      '/api/multi': { target: 'ws://127.0.0.1:8790', ws: true, changeOrigin: true },
       '/api': {
         target: 'http://127.0.0.1:8788',
         changeOrigin: true,

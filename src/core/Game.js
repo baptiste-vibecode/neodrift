@@ -22,6 +22,7 @@ import { Rewards } from '../economy/Rewards.js';
 import { Shop } from '../economy/Shop.js';
 import { Garage } from '../economy/Garage.js';
 import { Leaderboard } from '../net/leaderboard.js';
+import { Multiplayer, ROOM_CODE } from '../net/multiplayer.js';
 import { UIManager } from '../ui/UIManager.js';
 import { HUD } from '../ui/HUD.js';
 import { TouchControls } from '../ui/TouchControls.js';
@@ -34,6 +35,7 @@ import { LeaderboardScreen } from '../ui/LeaderboardScreen.js';
 import { OptionsScreen } from '../ui/OptionsScreen.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
+import { MultiScreen } from '../ui/MultiScreen.js';
 
 const RESULTS_DELAY_MS = 1600; // le temps de voir « Arrivée » avant l'écran de résultats
 
@@ -137,7 +139,11 @@ export class Game {
     // une entrée de course sur la map lance la course directement
     this.race.on('entry', (trackId) => this.startRace(trackId));
     this.race.on('finish', (result) => this._onRaceFinished(result));
+    // course multijoueur quittée avant l'arrivée : abandon signalé au salon
+    this.race.on('abort', ({ multi }) => multi && this.multi.abandon(multi));
     this.elapsed = 0;
+    this.multi = new Multiplayer(this);
+    this._bindMulti();
 
     this.input = new Input();
     this.qualityWatch = new QualityWatch();
@@ -156,6 +162,7 @@ export class Game {
       options: OptionsScreen,
       pause: PauseMenu,
       results: ResultsScreen,
+      multi: MultiScreen,
     };
     for (const [name, Cls] of Object.entries(screens)) this.ui.register(name, new Cls(this.ui));
     this.ui.onChange(() => this._syncMode());
@@ -181,6 +188,23 @@ export class Game {
     else this.ui.reset('home');
     if (this.saveRecovered) this.ui.toast('Ta sauvegarde était abîmée : la copie de secours a été chargée.', { kind: 'warn', duration: 5000 });
     this.leaderboard.flush();
+    // lien d'invitation : …/?salon=CODE ouvre le multijoueur et rejoint le salon
+    const url = new URL(location.href);
+    const code = (url.searchParams.get('salon') || '').toUpperCase();
+    if (code) {
+      url.searchParams.delete('salon');
+      history.replaceState(null, '', url);
+      if (ROOM_CODE.test(code)) this.pendingRoom = code;
+    }
+    if (this.pendingRoom && this.saves.data.pseudo) this.openPendingRoom();
+  }
+
+  /** Rejoint le salon du lien d'invitation (après le choix du pseudo au premier lancement). */
+  openPendingRoom() {
+    const code = this.pendingRoom;
+    if (!code) return;
+    this.pendingRoom = null;
+    this.ui.open('multi', { join: code });
   }
 
   // --- Boucle ---------------------------------------------------------------------------------
@@ -219,6 +243,7 @@ export class Game {
     }
 
     this.carView.update(this.carPhysics, alpha, dt, input.state);
+    this.multi.update(dt);
     const m = this.carView.model.root;
     const view = this.ui.view;
     if (view) this._menuCamera(dt, view, m.position);
@@ -322,8 +347,42 @@ export class Game {
     });
   }
 
+  /** Départ commun d'une course multijoueur (lancée par l'hôte du salon). */
+  startMultiRace(race, inMs) {
+    const slot = race.players.indexOf(this.multi.id);
+    if (slot < 0) return; // arrivé dans le salon après le lancement
+    clearTimeout(this._resultsTimer);
+    if (this.race.active) this.race.abort();
+    this.ui.reset();
+    const record = this.saves.data.records[race.track];
+    this.race.start(race.track, {
+      best: record ? { timeMs: record.timeMs, splits: record.splits } : null,
+      ghost: null,
+      showGhost: false,
+      multi: race.id,
+      slot,
+      countdown: Math.max(3, inMs / 1000),
+    });
+  }
+
+  _bindMulti() {
+    const m = this.multi;
+    m.on('race', ({ race, inMs }) => this.startMultiRace(race, inMs));
+    m.on('lobby', () => {
+      // l'hôte a terminé la course : ceux qui roulent encore reviennent en balade
+      if (this.race.multi && this.race.state !== 'finished') {
+        this.race.abort();
+        this.ui.toast('L’hôte a terminé la course.');
+      }
+    });
+    m.on('closed', ({ lost }) => {
+      if (lost) this.ui.toast('Connexion au salon perdue.', { kind: 'warn', duration: 4000 });
+    });
+  }
+
   /** « Recommencer » : nouveau départ immédiat en course, retour devant le garage sinon. */
   restart() {
+    if (this.race.multi) return; // départ commun : pas de nouveau départ en solo
     clearTimeout(this._resultsTimer);
     const trackId = this.race.trackId;
     this.ui.reset();
@@ -426,6 +485,7 @@ export class Game {
     this.carView.rebuild(car, this.look);
     this.effects.setTrail(this.look.trail);
     this.audio.setCar(car.id);
+    this.multi?.sendCar();
   }
 
   // --- Options ------------------------------------------------------------------------------
@@ -465,6 +525,7 @@ export class Game {
     const gains = this.rewards.raceFinished(result);
     this._quietRewards = false;
     if (result.isBest && result.ghost) this.saves.saveGhost(result.trackId, result.ghost);
+    if (result.multi) this.multi.finish(result.multi, result.timeMs);
     this.lastResult = { ...result, gains };
     clearTimeout(this._resultsTimer);
     this._resultsTimer = setTimeout(() => {

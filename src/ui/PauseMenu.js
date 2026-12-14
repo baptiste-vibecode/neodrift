@@ -22,6 +22,7 @@ export class PauseMenu extends Screen {
     const g = this.game;
     const r = g.race;
     const racing = r.active;
+    const m = g.multi;
     return h(
       'section.pause',
       h(
@@ -31,12 +32,22 @@ export class PauseMenu extends Screen {
         h(
           'nav.pause-menu',
           h('button.menu-item', { type: 'button', 'data-autofocus': true, onclick: () => this.ui.close() }, h('span.menu-label', 'Reprendre')),
-          h(
-            'button.menu-item',
-            { type: 'button', onclick: () => g.restart() },
-            h('span.menu-label', 'Recommencer'),
-            h('span.menu-desc', racing ? 'Nouveau départ arrêté' : 'Retour devant le garage'),
-          ),
+          r.multi
+            ? null // course à plusieurs : départ commun, pas de nouveau départ en solo
+            : h(
+                'button.menu-item',
+                { type: 'button', onclick: () => g.restart() },
+                h('span.menu-label', 'Recommencer'),
+                h('span.menu-desc', racing ? 'Nouveau départ arrêté' : 'Retour devant le garage'),
+              ),
+          m.connected
+            ? h(
+                'button.menu-item',
+                { type: 'button', onclick: () => this.ui.open('multi') },
+                h('span.menu-label', `Salon ${m.code}`),
+                h('span.menu-desc', `${m.room.players.length} pilote${m.room.players.length > 1 ? 's' : ''}${m.isHost ? ', tu es l’hôte' : ''}`),
+              )
+            : null,
           h('button.menu-item', { type: 'button', onclick: () => this.ui.open('options', { fromPause: true }) }, h('span.menu-label', 'Options')),
           h('button.menu-item', { type: 'button', onclick: () => g.goHome() }, h('span.menu-label', 'Quitter'), h('span.menu-desc', racing ? 'Abandonner la course' : 'Retour à l’accueil')),
         ),

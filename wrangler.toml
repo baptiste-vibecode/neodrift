@@ -11,3 +11,10 @@ database_name = "neodrift-scores"
 # premier déploiement. En local (npm run api), n'importe quelle valeur fonctionne.
 database_id = "0b89f47e-3416-4cd1-ab74-92371934f06a"
 migrations_dir = "migrations"
+
+# Salons multijoueur : classe Room du Worker « neodrift-multi » (dossier multiplayer/),
+# atteinte par la fonction /api/multi. En local : npm run multi.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+script_name = "neodrift-multi"

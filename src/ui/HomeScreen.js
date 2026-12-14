@@ -45,6 +45,12 @@ export class HomeScreen extends Screen {
         { 'aria-label': 'Menu principal' },
         item('Balade libre', 'La map entière, sans chrono', () => g.startFreeRoam(), 'free'),
         item('Courses', 'Sprint du Col, Circuit du Lac', () => this.ui.open('races'), 'races'),
+        item(
+          'Multijoueur',
+          g.multi.connected ? `Salon ${g.multi.code}, ${g.multi.room.players.length} pilote${g.multi.room.players.length > 1 ? 's' : ''}` : 'Salon privé, jusqu’à 4 joueurs',
+          () => this.ui.open('multi'),
+          'multi',
+        ),
         item('Garage', 'Améliorations et cosmétiques', () => this.ui.open('garage'), 'garage'),
         item('Boutique', 'Voitures, peintures, jantes', () => this.ui.open('shop'), 'shop'),
         item('Classement', 'Les meilleurs temps en ligne', () => this.ui.open('leaderboard'), 'board'),

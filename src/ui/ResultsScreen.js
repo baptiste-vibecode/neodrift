@@ -27,10 +27,36 @@ export class ResultsScreen extends Screen {
       this._refresh();
     });
     this._send(params.result);
+    // course à plusieurs : le classement du salon se met à jour à chaque arrivée
+    this.standings = null;
+    const refresh = () => this._refresh();
+    this.multiUnsubs = params.result.multi ? ['fin', 'dnf', 'room'].map((e) => this.game.multi.on(e, refresh)) : [];
   }
 
   onHide() {
     this.unsub?.();
+    for (const off of this.multiUnsubs || []) off();
+  }
+
+  /** Classement de la course à plusieurs (gardé tel quel si l'hôte termine la course). */
+  _multiBlock(result) {
+    const m = this.game.multi;
+    if (m.race && m.race.id === result.multi) this.standings = m.standings();
+    if (!this.standings) return null;
+    return [
+      h('h2.group-title', 'Course à plusieurs'),
+      h(
+        'ol.multi-standings',
+        this.standings.map((e, i) =>
+          h(
+            `li${e.me ? '.me' : ''}`,
+            h('span.ms-rank', e.time !== null ? String(i + 1) : '–'),
+            h('span.ms-pseudo', e.pseudo),
+            h('span.ms-time', e.time !== null ? formatTime(e.time) : e.out ? 'Abandon' : 'En course'),
+          ),
+        ),
+      ),
+    ];
   }
 
   async _send(result) {
@@ -82,6 +108,7 @@ export class ResultsScreen extends Screen {
       ),
       h(
         'div.panel.results-side',
+        this._multiBlock(result),
         h('h2.group-title', 'NeoCoins gagnés'),
         h(
           'ul.gains',
@@ -90,7 +117,9 @@ export class ResultsScreen extends Screen {
         h('div.gains-total', h('span', 'Total'), coins(total, { sign: true })),
         h(
           'div.results-actions',
-          h('button.btn.primary', { type: 'button', 'data-autofocus': true, 'data-key': 'replay', onclick: () => g.restart() }, 'Rejouer'),
+          result.multi
+            ? h('button.btn.primary', { type: 'button', 'data-autofocus': true, 'data-key': 'room', onclick: () => this.ui.open('multi') }, 'Salon')
+            : h('button.btn.primary', { type: 'button', 'data-autofocus': true, 'data-key': 'replay', onclick: () => g.restart() }, 'Rejouer'),
           h('button.btn.ghost', { type: 'button', 'data-key': 'free', onclick: () => g.startFreeRoam({ here: true }) }, 'Balade libre'),
           h('button.btn.ghost', { type: 'button', 'data-key': 'board', onclick: () => this.ui.open('leaderboard', { track: result.trackId }) }, 'Classement'),
         ),

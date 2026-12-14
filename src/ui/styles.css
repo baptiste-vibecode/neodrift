@@ -155,6 +155,33 @@ button:disabled { cursor: default; }
 .form-error { margin: 8px 0 0; min-height: 1.2em; color: var(--rose); font-size: 14px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
+/* ---------- Multijoueur ---------- */
+.multi { display: grid; place-items: center; padding: var(--marge); background: rgba(17,17,17,0.45); overflow-y: auto; }
+.multi-panel { width: min(520px, 100%); padding: 30px 30px 26px; }
+.multi-create { margin-top: 22px; }
+.multi-join { margin-top: 8px; }
+.multi-join-row { display: flex; gap: 10px; }
+.code-field { width: 9ch; text-transform: uppercase; letter-spacing: 0.2em; text-align: center; }
+.room-code-row { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.room-code { font: 300 56px/1 var(--display); letter-spacing: 0.16em; color: var(--jaune); user-select: text; }
+.room-players { list-style: none; margin: 0; padding: 0; }
+.room-players li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--trait); }
+.room-pseudo { font: 500 20px/1.1 var(--display); }
+.room-pseudo small { font: 400 15px/1 var(--texte); color: var(--texte-3); }
+.room-car { color: var(--texte-2); }
+.room-host { margin-left: auto; padding: 3px 7px; background: #8fd3ff; color: var(--nuit); font: 500 14px/1 var(--display); }
+.room-races { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.room-actions { flex-wrap: wrap; margin-top: 26px; }
+.multi-standings { list-style: none; margin: 0 0 6px; padding: 0; }
+.multi-standings li { display: grid; grid-template-columns: 2ch 1fr auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--trait); font-variant-numeric: tabular-nums; }
+.multi-standings li.me { color: var(--jaune); }
+.ms-rank { color: var(--texte-3); }
+.ms-time { font: 500 17px/1.2 var(--display); }
+.hud-room { position: absolute; top: calc(var(--haut) + 40px); right: var(--droite); font: 400 16px/1 var(--display); color: #8fd3ff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.hud-room:empty { display: none; }
+.race-pos { font: 500 22px/1 var(--display); color: var(--jaune); }
+.race-pos:empty { display: none; }
+
 /* ---------- Courses ---------- */
 .races { display: flex; flex-direction: column; padding-bottom: var(--bas); background: linear-gradient(90deg, rgba(17,17,17,0.78), rgba(17,17,17,0.3) 70%); }
 .races > .lead { padding: 0 var(--droite) 0 var(--gauche); }

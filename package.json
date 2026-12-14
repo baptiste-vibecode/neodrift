@@ -9,13 +9,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "api": "wrangler pages dev dist --port 8788",
+    "multi": "wrangler dev -c multiplayer/wrangler.toml --port 8790",
     "db:local": "wrangler d1 migrations apply neodrift-scores --local",
     "db:remote": "wrangler d1 migrations apply neodrift-scores --remote",
     "audio": "node scripts/generate-audio.mjs",
     "check:map": "node scripts/check-map.mjs",
     "bot": "node scripts/bot-race.mjs",
     "test:economy": "node scripts/test-economy.mjs",
-    "test:api": "node scripts/test-api.mjs"
+    "test:api": "node scripts/test-api.mjs",
+    "test:multi": "node scripts/test-multi.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

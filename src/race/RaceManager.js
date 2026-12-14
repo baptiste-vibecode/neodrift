@@ -48,7 +48,8 @@ export class RaceManager {
   /**
    * Lance une course.
    * @param {string} trackId
-   * @param {object} opts  { best: { timeMs, splits } | null, ghost: données | null, showGhost: bool }
+   * @param {object} opts  { best: { timeMs, splits } | null, ghost: données | null, showGhost: bool,
+   *                         multi: n° de course multijoueur | null, slot: place sur la grille, countdown: s }
    */
   start(trackId, opts = {}) {
     const g = this.game;
@@ -59,13 +60,15 @@ export class RaceManager {
     this.best = opts.best || null;
     this.showGhost = opts.showGhost !== false;
     this.ghost.load(opts.ghost || null);
+    this.multi = opts.multi || null;
     this.checkpoints.setup(this.track, this.gates, this.route);
     this.entries.setVisible(false);
-    this._placeOnGrid();
+    this._placeOnGrid(opts.slot || 0);
     this.splits = [];
     this.lap = 1;
     this.time = 0; // ms de course
-    this.countdown = COUNTDOWN;
+    // en multijoueur, le départ est commun : le compte à rebours dure jusqu'au « Partez » du salon
+    this.countdown = opts.countdown ?? COUNTDOWN;
     this.lastBeep = COUNTDOWN + 1;
     this.lastGateIndex = -1;
     this.recorder.reset();
@@ -78,25 +81,35 @@ export class RaceManager {
 
   /** Recommence immédiatement la même course. */
   restart() {
-    if (!this.trackId) return;
+    if (!this.trackId || this.multi) return;
     this.start(this.trackId, { best: this.best, ghost: this.ghost.data, showGhost: this.showGhost });
   }
 
   /** Quitte la course et revient en balade libre. */
   abort() {
     if (this.state === 'idle') return;
+    const multi = this.multi;
     this.state = 'idle';
+    this.multi = null;
     this.checkpoints.clear();
     this.ghost.unload();
     this.entries.setVisible(true);
     this.entries.disarmAll();
     this.trackId = null;
-    this._emit('abort');
+    this._emit('abort', { multi });
   }
 
-  _placeOnGrid() {
+  /** Place sur la grille : 2 voitures par rangée, rangées espacées de 7 m (multijoueur). */
+  _placeOnGrid(slot = 0) {
     const g = this.game;
-    const f = routeFrame(this.route, this.track.start - this.track.gridBack);
+    let f = routeFrame(this.route, this.track.start - this.track.gridBack - Math.floor(slot / 2) * 7);
+    if (slot > 0 || this.multi) {
+      // décalage sur le côté de la route (perpendiculaire au sens de la course)
+      const side = (slot % 2 ? 1 : -1) * Math.min(2.4, f.width / 4);
+      const x = f.x - f.dz * side;
+      const z = f.z + f.dx * side;
+      f = { ...f, x, z }; // même hauteur que le centre de la route (2,4 m plus loin au plus)
+    }
     const car = g.carPhysics;
     car.place(f.x, f.y + car.rideHeight + 0.15, f.z, f.dx, f.dz);
     g.cameraRig.snap();
@@ -188,6 +201,7 @@ export class RaceManager {
       ghost: ghostData,
       driftPoints: g.drift.total + g.drift.pending,
       car: g.carId,
+      multi: this.multi,
     };
     if (isBest) this.best = { timeMs, splits: [...this.splits] };
     this.checkpoints.clear();

@@ -82,6 +82,7 @@ export class PseudoScreen extends Screen {
       this.ui.toast(`Pseudo enregistré : ${check.pseudo}`);
     } else {
       this.ui.reset('home');
+      g.openPendingRoom(); // arrivé par un lien d'invitation
     }
   }
 

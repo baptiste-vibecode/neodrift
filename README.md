@@ -8,6 +8,8 @@ dont les meilleurs temps partent dans un classement en ligne.
 - **Sprint du Col** : point à point, du village au sommet du col (environ 1:30 à 2:00 pour un premier essai).
 - **Circuit du Lac** : 3 tours autour du lac (environ 2:30 à 3:00).
 
+On peut aussi jouer **à plusieurs** (jusqu'à 4) dans un salon privé : voir [Multijoueur](#multijoueur).
+
 Tout est gratuit : aucun service payant, aucune clé d'API, aucun asset payant. Les modèles 3D, les textures,
 les sons et la musique sont fabriqués par le code ; les polices Barlow (licence SIL OFL) sont livrées avec le jeu.
 
@@ -142,6 +144,42 @@ Penser à lancer `npm run db:remote` à chaque nouvelle migration.
 
 L'offre gratuite de Cloudflare (Pages, Functions et D1) suffit largement pour ce jeu.
 
+## Multijoueur
+
+Menu **Multijoueur** : *Créer un salon* donne un code de 4 caractères (par exemple `K4RN`) et un lien
+à partager (`…/?salon=K4RN`). Les autres choisissent *Rejoindre* et tapent le code, ou ouvrent le lien.
+
+- jusqu'à 4 joueurs par salon ; chacun voit les autres rouler sur la map, avec leur pseudo au-dessus
+  de la voiture et un point bleu sur la mini-carte ;
+- l'hôte (le premier arrivé) lance le Sprint du Col ou le Circuit du Lac : tout le salon est placé sur la grille
+  et part en même temps, avec la place en direct dans le HUD et le classement du salon à l'arrivée ;
+- les temps comptent aussi pour le classement en ligne et rapportent des NeoCoins, comme en solo ;
+- pas de collisions entre joueurs : les voitures se traversent ;
+- si l'hôte quitte le salon, le joueur suivant devient l'hôte ; le salon disparaît quand tout le monde est parti.
+
+Le serveur des salons est un petit Worker Cloudflare séparé (`multiplayer/`, nom `neodrift-multi`), avec un
+Durable Object par salon. Il relaie les positions (10 par seconde en roulant) sans rien simuler.
+Le site y accède par `/api/multi/room/<CODE>` (`functions/api/multi/[[path]].js`, liaison `ROOMS` dans `wrangler.toml`).
+
+**Gratuit** : sur l'offre gratuite de Cloudflare, rien n'est jamais facturé. Si les limites du jour sont
+atteintes (largement plusieurs heures de jeu à 4), les salons refusent les connexions jusqu'à minuit (heure UTC).
+
+**En local**, dans un terminal à part :
+
+```bash
+npm run multi        # serveur des salons sur le port 8790
+npm run test:multi   # 17 tests du serveur (avec npm run multi lancé)
+```
+
+Avec `npm run dev`, le jeu passe automatiquement par ce serveur local. Pour essayer à deux sur un seul ordinateur,
+ouvrir deux fenêtres côte à côte (un onglet caché est mis en pause par le navigateur).
+
+**Mettre à jour le serveur des salons en ligne** (seulement si `multiplayer/` change) :
+
+```bash
+npx wrangler deploy -c multiplayer/wrangler.toml
+```
+
 ## Sauvegarde
 
 La progression (NeoCoins, voitures, améliorations, apparences, records, fantômes, options) est enregistrée
@@ -200,6 +238,7 @@ l'habillage des routes dans `ROAD_DRESSING` (`src/config/settings.js`).
 | `node scripts/drive-test.mjs` | Accélération, vitesse maximale, freinage, virage et drift de chaque voiture. |
 | `npm run test:economy` | Gains, plafonds, boutique, garage, sauvegarde de secours, migration, code d'export. |
 | `npm run test:api` | Le serveur du classement (à lancer avec `npm run api`). |
+| `npm run test:multi` | Le serveur des salons multijoueur (à lancer avec `npm run multi`). |
 
 Mesures sur la version construite : environ 6 Mo au total (1,9 Mo transférés grâce à la compression),
 jeu prêt en moins d'une seconde en local, entre 80 et 180 appels de dessin par image selon la zone et la qualité.
@@ -216,9 +255,11 @@ src/vehicle/             modèles des voitures, physique (Rapier), drift, effets
 src/race/                courses, portes, fantôme
 src/economy/             porte-monnaie, gains, boutique, garage
 src/save/                sauvegarde locale et code d'export
-src/net/                 classement en ligne et règles de pseudo (partagées avec le serveur)
+src/net/                 classement en ligne, règles de pseudo, multijoueur (salons, voitures des autres)
 src/ui/                  menus, HUD, mini-carte, commandes tactiles, styles
 functions/api/scores.js  serveur du classement (Cloudflare Pages Functions)
+functions/api/multi/     accès aux salons multijoueur
+multiplayer/             serveur des salons (Worker et Durable Object « Room »)
 migrations/              tables de la base D1
 scripts/                 tests, pilote automatique, génération des sons
 public/                  sons et icône
@@ -227,4 +268,4 @@ public/                  sons et icône
 ## Technologies
 
 [Three.js](https://threejs.org) pour la 3D, [Rapier](https://rapier.rs) pour la physique, [Vite](https://vite.dev)
-pour le développement et la construction, Cloudflare Pages Functions et D1 pour le classement.
+pour le développement et la construction, Cloudflare Pages Functions et D1 pour le classement, Durable Objects (WebSocket) pour le multijoueur.

@@ -43,7 +43,9 @@ export class HUD {
     this.timer = h('span.race-timer', '0:00.000');
     this.raceInfo = h('span.race-info');
     this.gap = h('span.race-gap');
-    this.racePanel = h('div.hud-race', h('div.race-name'), this.timer, h('div.race-sub', this.raceInfo, this.gap));
+    this.racePos = h('span.race-pos');
+    this.racePanel = h('div.hud-race', h('div.race-name'), this.timer, h('div.race-sub', this.racePos, this.raceInfo, this.gap));
+    this.roomChip = h('div.hud-room');
     this.raceName = this.racePanel.querySelector('.race-name');
     this.center = h('div.hud-center', { 'aria-live': 'assertive' });
     this.hint = h('div.hud-hint');
@@ -53,6 +55,7 @@ export class HUD {
       'div.hud',
       h('div.hud-coins', coinIcon(18), this.coinValue, this.coinPop),
       this.racePanel,
+      this.roomChip,
       this.driftBox,
       this.center,
       this.hint,
@@ -203,11 +206,25 @@ export class HUD {
         this.gapTimer -= dt;
         if (this.gapTimer <= 0) this._setGap(null);
       }
+      // course à plusieurs : place en direct
+      let pos = '';
+      if (r.multi && g.multi.race?.id === r.multi) {
+        const list = g.multi.standings();
+        const i = list.findIndex((e) => e.me);
+        if (i >= 0 && list.length > 1) pos = `${i + 1}${i ? 'e' : 'er'}/${list.length}`;
+      }
+      this._set('racePos', this.racePos, pos);
       const next = r.checkpoints.nextGate;
       this.minimap.target = next && r.state !== 'finished' ? { x: next.x, z: next.z } : null;
     } else {
       this.minimap.target = null;
     }
+
+    // salon multijoueur : code et nombre de pilotes, autres voitures sur la mini-carte
+    const m = g.multi;
+    const n = m.connected ? m.room.players.length : 0;
+    this._set('room', this.roomChip, m.connected ? `Salon ${m.code}  ·  ${n} pilote${n > 1 ? 's' : ''}` : '');
+    this.minimap.others = m.connected ? m.remote.positions() : [];
 
     // mini-carte (avant de la voiture vers le haut)
     const p = car.currPos;
