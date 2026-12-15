@@ -77,6 +77,7 @@ export class RaceManager {
     this.recorder.reset();
     this.state = 'countdown';
     g.drift.reset();
+    g.carPhysics.nitro = 1; // nitro plein à chaque départ de course
     g.effects.clear();
     g.world.props.resetCones();
     this._emit('start', { trackId, race: this.race, gates: this.gates.length, laps: this.track.laps });
