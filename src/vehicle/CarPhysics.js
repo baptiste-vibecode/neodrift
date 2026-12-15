@@ -59,22 +59,7 @@ const TUNING = {
   driftEnterAngle: 0.24, // rad (≈ 14°)
   driftExitAngle: 0.1, // rad (≈ 6°)
   driftMinSpeed: 8, // m/s
-  driftMaxAngle: 0.95, // rad (≈ 54°) au-delà, l'assistance redresse
-  // Pneus : l'adhérence latérale monte avec l'angle de glisse jusqu'à un pic, puis redescend
-  // doucement (pneu qui glisse) — au lieu d'un « rail » qui décroche d'un coup
-  peakSlipFront: 0.13, // rad (≈ 7,5°)
-  peakSlipRear: 0.11, // rad : l'arrière atteint son pic un peu avant (comportement sain)
-  slideGripFront: 0.86, // adhérence restante de l'avant en glisse franche (sous-virage : sûr)
-  slideGripRear: 0.72, // l'arrière, seulement en drift ou au frein à main
-  // Aide à la stabilité (hors drift) : la voiture ne tourne pas plus vite que ce que demande le volant
-  stabilityGain: 7, // 1/s
-  stabilityMargin: 0.18, // rad/s de lacet en plus toléré
-  // Drift piloté : le volant règle l'angle de glisse visé
-  driftBaseAngle: 0.42, // rad (≈ 24°) volant au centre
-  driftSteerAngle: 0.42, // rad en plus en braquant vers l'intérieur (contre-braquer à fond : on se redresse)
-  driftKp: 34, // rappel vers l'angle visé (1/s²)
-  driftKd: 8, // amortissement (1/s)
-  driftCarve: 1.25, // vitesse à laquelle la trajectoire suit le nez en glisse (1/s)
+  driftMaxAngle: 1.0, // rad (≈ 57°) au-delà, l'assistance redresse
   gearCount: 6,
   shiftTime: 0.12, // coupure de couple au passage de rapport (s)
   idleRpm: 950,
@@ -290,7 +275,6 @@ export class CarPhysics {
     const speed01 = clamp(speed / (this.p.topSpeed * 0.85), 0, 1);
     let maxSteer = lerp(TUNING.steerMaxLow, TUNING.steerMaxHigh, Math.pow(speed01, 0.8));
     if (this.drifting) maxSteer = Math.max(maxSteer, TUNING.steerCounterMax);
-    else if (Math.abs(this.steer) > maxSteer) this.steer = lerp(this.steer, Math.sign(this.steer) * maxSteer, 1 - Math.exp(-10 * dt));
     const target = input.steer * maxSteer;
     const rate = Math.abs(target) < Math.abs(this.steer) ? TUNING.steerReturnRate : TUNING.steerRate;
     this.steer = lerp(this.steer, target, 1 - Math.exp(-rate * dt));
@@ -400,28 +384,17 @@ export class CarPhysics {
       grounded >= 2 &&
       speed > TUNING.driftMinSpeed &&
       forwardSpeed > 0 &&
-      // on entre en drift volontairement (frein à main + volant), ou si la voiture est déjà
-      // franchement en travers (choc, herbe) : l'aide reprend alors la main pour la rattraper
-      (Math.abs(slipAngle) > 0.5 || (input.handbrake && Math.abs(input.steer) > 0.25 && speed > 11));
+      (Math.abs(slipAngle) > TUNING.driftEnterAngle || (input.handbrake && Math.abs(input.steer) > 0.25 && speed > 11));
     if (!this.drifting && wantsDrift) {
       this.drifting = true;
       this.driftExitTimer = 0;
-      this.driftTime = 0;
-      // côté du drift, fixé à l'entrée (sinon un contre-braquage ferait repartir de l'autre côté)
-      this.driftSide = Math.abs(slipAngle) > 0.08 ? Math.sign(slipAngle) : -Math.sign(input.steer) || 1;
     } else if (this.drifting) {
-      this.driftTime += dt;
-      const settled = this.driftTime > 0.7 && !input.handbrake; // laisse le temps au coup de frein à main
-      const straight = settled && slipAngle * this.driftSide < TUNING.driftExitAngle;
-      const exiting = straight || speed < TUNING.driftMinSpeed * 0.7 || forwardSpeed < 0 || grounded < 2;
+      const exiting = Math.abs(slipAngle) < TUNING.driftExitAngle || speed < TUNING.driftMinSpeed * 0.7 || forwardSpeed < 0 || grounded < 2;
       this.driftExitTimer = exiting ? this.driftExitTimer + dt : 0;
-      if (this.driftExitTimer > (straight ? 0.08 : 0.3)) this.drifting = false;
+      if (this.driftExitTimer > 0.22) this.drifting = false;
     }
 
     // --- Adhérence des pneus
-    // arrière « libre » en drift, qui se raffermit en ~0,45 s une fois le drift fini
-    const looseTarget = this.drifting || input.handbrake ? 1 : 0;
-    this.looseRear = looseTarget > (this.looseRear || 0) ? 1 : Math.max(0, (this.looseRear || 0) - dt / 0.45);
     const massShare = this.mass / Math.max(grounded, 1);
     const driveWheels = this.wheels.filter((w) => w.driven && w.grounded);
     const driveShareCount = driveWheels.length;
@@ -449,11 +422,11 @@ export class CarPhysics {
       let mu = this.p.grip * surf.grip * (w.front ? TUNING.frontGripBias : TUNING.rearGripBias);
       if (!w.front) {
         if (input.handbrake) mu *= TUNING.handbrakeRearGrip;
-        else if (this.looseRear > 0) {
-          // l'arrière ne reste glissant que tant que la voiture est vraiment en travers ; en
-          // sortie de drift l'adhérence revient progressivement (pas de coup de raquette)
-          const slide = Math.max(smoothstep(TUNING.driftExitAngle, 0.38, Math.abs(slipAngle)), this.drifting ? 0 : 0.6);
-          mu *= lerp(1, this.p.driftRearGrip * (1 - 0.22 * input.throttle), slide * this.looseRear);
+        else if (this.drifting) {
+          // l'arrière ne reste glissant que tant que la voiture est vraiment en travers :
+          // quand le joueur redresse, l'adhérence revient et le drift se termine (pas de louvoiement)
+          const slide = smoothstep(TUNING.driftExitAngle, 0.38, Math.abs(slipAngle));
+          mu *= lerp(1, this.p.driftRearGrip * (1 - 0.22 * input.throttle), slide);
         }
       }
       // Pente trop raide : la roue ne tient plus, la voiture glisse
@@ -481,15 +454,8 @@ export class CarPhysics {
         jLong = -vLong * massShare;
       }
 
-      // Latéral : courbe de pneu selon l'angle de glisse (linéaire jusqu'au pic, puis légère baisse),
-      // sans jamais dépasser ce qui annulerait la glisse en un pas (stable à basse vitesse)
-      const alpha = Math.atan2(Math.abs(vLat), Math.max(Math.abs(vLong), 2.5));
-      const peak = w.front ? TUNING.peakSlipFront : TUNING.peakSlipRear;
-      // hors drift, l'arrière ne décroche pas au-delà du pic : la voiture sous-vire plutôt que de partir
-      const fall = w.front ? TUNING.slideGripFront : input.handbrake ? TUNING.slideGripRear : lerp(1, TUNING.slideGripRear, this.looseRear);
-      const curve = alpha < peak ? alpha / peak : lerp(1, fall, smoothstep(peak, peak * 4, alpha));
-      const cancel = Math.abs(vLat) * massShare * TUNING.lateralStiffness;
-      let jLat = -Math.sign(vLat) * Math.min(cancel, maxImpulse * curve);
+      // Latéral : annule une part de la glisse (stable), borné par l'adhérence
+      let jLat = -vLat * massShare * TUNING.lateralStiffness;
 
       // Cercle de friction : longitudinal + latéral ne dépassent pas l'adhérence
       const total = Math.hypot(jLong, jLat);
@@ -497,7 +463,7 @@ export class CarPhysics {
         const k = maxImpulse / total;
         // l'accélération des roues motrices arrière « mange » l'adhérence latérale (survirage de puissance)
         jLat *= k;
-        jLong *= Math.max(k, w.driven && !w.front && this.drifting ? 0.75 : k);
+        jLong *= Math.max(k, w.driven && !w.front ? 0.75 : k);
       }
       w.slip = Math.abs(vLat) + (input.handbrake && !w.front ? Math.abs(vLong) * 0.4 : 0);
 
@@ -512,52 +478,20 @@ export class CarPhysics {
     const av = body.angvel();
     const yawRate = av.x * _up.x + av.y * _up.y + av.z * _up.z;
     const iy = (this.mass * ((this.halfExtents.x * 2) ** 2 + (this.halfExtents.z * 2) ** 2)) / 12;
-    const slipRate = (slipAngle - (this._prevSlip ?? slipAngle)) / dt;
-    this._prevSlip = slipAngle;
-    let yawAcc = 0; // accélération de lacet ajoutée par les aides (rad/s²)
     if (this.drifting && grounded >= 2) {
-      // Drift piloté par l'angle : le volant règle l'angle de glisse visé (braquer vers l'intérieur
-      // = plus de travers, contre-braquer = on se redresse, lâcher les gaz = on se redresse aussi),
-      // l'aide amène la voiture à cet angle sans à-coups.
-      // β > 0 : la voiture glisse vers sa droite (le nez est tourné vers la gauche).
-      const side = this.driftSide;
-      const into = -input.steer * side; // +1 vers l'intérieur du virage, -1 contre-braquage
-      let want = TUNING.driftBaseAngle + into * TUNING.driftSteerAngle;
-      want *= lerp(0.25, 1, clamp(input.throttle * 1.4, 0, 1));
-      if (input.handbrake) want = Math.max(want, 0.35);
-      want = clamp(want, 0, TUNING.driftMaxAngle);
-      const assist = 0.75 + 0.25 * this.p.driftAssist;
-      yawAcc = (TUNING.driftKp * (side * want - slipAngle) - TUNING.driftKd * slipRate) * assist;
-      // la trajectoire suit le nez : la voiture tourne vraiment en glissant (sinon elle part tout droit)
-      // (vitesse relue : elle inclut déjà les forces des pneus et de la suspension de ce pas)
-      const cv = body.linvel();
-      if (Math.hypot(cv.x, cv.z) > 1) {
-        const turn = clamp(slipAngle * TUNING.driftCarve * dt, -0.05, 0.05);
-        const c = Math.cos(turn);
-        const sn = Math.sin(turn);
-        body.setLinvel({ x: cv.x * c + cv.z * sn, y: cv.y, z: -cv.x * sn + cv.z * c }, true);
-      }
+      // le volant pilote la vitesse de lacet visée ; contre-braquer redresse
+      const targetYaw = -input.steer * (1.15 + 0.35 * input.throttle) * clamp(speed / 14, 0.5, 1.4);
+      let yawImpulse = (targetYaw - yawRate) * iy * this.p.driftAssist * 2.2 * dt;
+      // empêche la toupie au-delà de l'angle maximal
+      const over = Math.abs(slipAngle) - TUNING.driftMaxAngle;
+      // (β > 0 : la voiture glisse vers sa droite, il faut tourner le nez à droite = lacet négatif)
+      if (over > 0) yawImpulse += -Math.sign(slipAngle) * over * iy * 9 * dt;
+      _v.copy(_up).multiplyScalar(yawImpulse);
+      body.applyTorqueImpulse({ x: _v.x, y: _v.y, z: _v.z }, true);
       // garde de la vitesse en glisse (drift plus long avec le kit drift)
       const keep = this.mass * 3.2 * this.p.driftSpeedKeep * input.throttle * dt;
       _v.set(lv.x, 0, lv.z).normalize().multiplyScalar(keep);
       body.applyImpulse({ x: _v.x, y: 0, z: _v.z }, true);
-    } else if (grounded >= 2 && !input.handbrake && forwardSpeed > 4) {
-      // Aide à la stabilité : hors drift, la voiture ne pivote pas plus vite que ne le demande le
-      // volant, et l'angle de glisse reste modéré (pas de tête-à-queue surprise)
-      const wb = this.car.body.wheelBase;
-      // lacet demandé par le volant, plafonné par ce que les pneus peuvent tenir (≈ μ·g / v)
-      const gripYaw = (this.p.grip * 9.81 * 1.15) / Math.max(speed, 1);
-      const asked = clamp((-forwardSpeed * Math.tan(this.steer)) / wb, -gripYaw, gripYaw);
-      const limit = Math.abs(asked) + TUNING.stabilityMargin;
-      const excess = Math.abs(yawRate) > limit ? yawRate - Math.sign(yawRate) * limit : 0;
-      const slipExcess = Math.max(0, Math.abs(slipAngle) - 0.12) * Math.sign(slipAngle);
-      // β > 0 se corrige en tournant le nez vers la droite (lacet négatif)
-      yawAcc = -excess * TUNING.stabilityGain - slipExcess * 14 - slipRate * (Math.abs(slipAngle) > 0.08 ? 2.5 : 0);
-    }
-    if (yawAcc) {
-      const dw = clamp(yawAcc, -30, 30) * dt;
-      const w = body.angvel();
-      body.setAngvel({ x: w.x + _up.x * dw, y: w.y + _up.y * dw, z: w.z + _up.z * dw }, true);
     }
 
     // --- Nitro : poussée dans l'axe tant que la touche est tenue et qu'il reste de la jauge
