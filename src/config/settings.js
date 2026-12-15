@@ -39,6 +39,7 @@ export const SURFACES = {
   sand: { grip: 0.64, drag: 0.9, dust: true, name: 'Sable' },
   rock: { grip: 0.82, drag: 0.35, dust: true, name: 'Roche' },
   snow: { grip: 0.58, drag: 0.6, dust: true, name: 'Neige' },
+  ice: { grip: 0.4, drag: 0.04, dust: false, name: 'Glace' },
 };
 
 /** Caméra de poursuite et vue capot. */

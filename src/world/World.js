@@ -11,6 +11,7 @@ import { Ramps } from './Ramps.js';
 import { Sky } from './Sky.js';
 import { Collectibles } from './Collectibles.js';
 import { WORLD } from '../config/settings.js';
+import { StageWorld } from '../stages/StageWorld.js';
 
 // Rend la main au navigateur (affichage de la barre de chargement) sans dépendre de
 // requestAnimationFrame, qui est suspendu quand l'onglet est en arrière-plan.
@@ -69,27 +70,79 @@ export class World {
     return this.terrain.collider.handle;
   }
 
+  /** Le collider est-il un relief (map principale ou monde de course) ? */
+  isTerrain(handle) {
+    return handle === this.terrain.collider.handle || (this.stages ? [...this.stages.values()].some((s) => s.isTerrain(handle)) : false);
+  }
+
+  // --- Mondes des courses hors map ---------------------------------------------------------------
+
+  /**
+   * Entre dans le monde d'une course (construit au premier passage) : la map principale est
+   * cachée, le ciel prend l'ambiance du monde.
+   */
+  async enterStage(id, RAPIER, physics, renderer, onProgress) {
+    this.stages ||= new Map();
+    let stage = this.stages.get(id);
+    if (!stage) {
+      stage = new StageWorld(id, this.scene, this.quality);
+      await stage.build(RAPIER, physics, onProgress);
+      for (const h of stage.roadColliders) this.roadColliders.add(h);
+      this.stages.set(id, stage);
+    }
+    if (this.stage === stage) return stage;
+    if (this.stage) this.stage.setVisible(false);
+    this.stage = stage;
+    stage.setVisible(true);
+    this._setMainVisible(false);
+    this.sky.applyTheme(stage.def.theme, { x: stage.data.cx, z: stage.data.cz });
+    this.scene.environment = this.sky.createEnvironment(renderer, id);
+    return stage;
+  }
+
+  /** Revient sur la map principale. */
+  leaveStage(renderer) {
+    if (!this.stage) return;
+    this.stage.setVisible(false);
+    this.stage = null;
+    this._setMainVisible(true);
+    this.sky.applyTheme(null);
+    this.scene.environment = this.sky.createEnvironment(renderer, 'main');
+  }
+
+  _setMainVisible(v) {
+    for (const g of [this.terrain.group, this.roads.group, this.dressing.group, this.props.group, this.ramps.group, this.collectibles.group]) g.visible = v;
+  }
+
+  /** Données du monde où roule la voiture (map principale ou monde de course). */
+  get activeData() {
+    return this.stage ? this.stage.data : this.data;
+  }
+
   heightAt(x, z) {
-    return this.data.heightAt(x, z);
+    return this.stage ? this.stage.heightAt(x, z) : this.data.heightAt(x, z);
   }
 
   surfaceAt(x, z) {
-    return this.data.surfaceAt(x, z);
+    return this.stage ? this.stage.surfaceAt(x, z) : this.data.surfaceAt(x, z);
   }
 
-  /** La voiture est-elle tombée dans le lac ? */
+  /** La voiture est-elle tombée dans le lac (ou la rivière, la mer de nuages) ? */
   isInWater(pos) {
+    if (this.stage) return this.stage.isInWater(pos);
     return pos.y < WORLD.waterLevel - 0.15 && lakeFactor(pos.x, pos.z) > 0.02;
   }
 
   /** La voiture est-elle sortie du monde ? */
   isOutOfWorld(pos) {
+    if (this.stage) return this.stage.isOutOfWorld(pos);
     const h = WORLD.size / 2 - 3;
     return pos.y < WORLD.killDepth || Math.abs(pos.x) > h || Math.abs(pos.z) > h;
   }
 
   /** Point de réapparition sur la route la plus proche. */
   respawnPoint(pos) {
+    if (this.stage) return this.stage.respawnPoint(pos);
     return this.roads.safeSpawn(pos.x, pos.z);
   }
 
@@ -97,11 +150,16 @@ export class World {
     this.quality = quality;
     this.sky.setQuality(quality);
     this.props.setQuality(quality, cameraPos);
+    if (this.stages) for (const s of this.stages.values()) s.setQuality(quality, cameraPos);
   }
 
   update(dt, cameraPos, carPos) {
     this.elapsed += dt;
     this.sky.update(cameraPos, carPos);
+    if (this.stage) {
+      this.stage.update(dt, cameraPos);
+      return null;
+    }
     this.props.update(dt, cameraPos);
     this.ramps.update(dt);
     this.terrain.update(this.elapsed);

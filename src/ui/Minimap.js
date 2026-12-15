@@ -5,12 +5,23 @@ import { WORLD } from '../config/settings.js';
 import { KIT_SPECS, footprintCorners } from '../world/kitSpecs.js';
 
 const BASE = 1024; // taille de l'image de la map (px)
-const COLORS = { grass: [88, 120, 78], sand: [176, 148, 102], rock: [110, 110, 116], snow: [210, 212, 218] };
+const COLORS = { grass: [88, 120, 78], sand: [176, 148, 102], rock: [110, 110, 116], snow: [210, 212, 218], ice: [150, 196, 222] };
+// couleurs des mondes de course (le sol de base change de teinte)
+const STAGE_COLORS = {
+  neige: { grass: [214, 222, 232], rock: [118, 126, 140] },
+  automne: { grass: [150, 128, 70], sand: [176, 156, 118], rock: [128, 116, 100] },
+  reve: { grass: [150, 214, 190], sand: [236, 186, 168], rock: [150, 132, 196] },
+};
 const WATER = [52, 86, 120];
 
 export function renderMapBase(data, structures = [], BASE = 1024) {
     const half = data.half;
     const size = half * 2;
+    // origine du monde (les mondes de course hors map sont décalés) et niveau de l'eau
+    const ox = data.cx || 0;
+    const oz = data.cz || 0;
+    const water = data.waterLevel ?? WORLD.waterLevel;
+    const palette = { ...COLORS, ...(data.stage ? STAGE_COLORS[data.stage.id] : null) };
     const GRID = Math.min(512, BASE / 4); // échantillons de relief par côté
     // relief : petite image agrandie avec lissage
     const small = document.createElement('canvas');
@@ -20,10 +31,10 @@ export function renderMapBase(data, structures = [], BASE = 1024) {
     const img = sctx.createImageData(GRID, GRID);
     for (let j = 0; j < GRID; j++) {
       for (let i = 0; i < GRID; i++) {
-        const x = -half + ((i + 0.5) / GRID) * size;
-        const z = -half + ((j + 0.5) / GRID) * size;
+        const x = ox - half + ((i + 0.5) / GRID) * size;
+        const z = oz - half + ((j + 0.5) / GRID) * size;
         const hgt = data.heightAt(x, z);
-        let c = hgt < WORLD.waterLevel + 0.05 ? WATER : COLORS[data.surfaceAt(x, z)] || COLORS.grass;
+        let c = hgt < water + 0.05 ? (data.stage?.id === 'reve' ? [226, 200, 236] : WATER) : palette[data.surfaceAt(x, z)] || palette.grass;
         // ombrage léger selon la pente (lumière venant du nord-ouest)
         const dh = data.heightAt(x + 6, z + 6) - hgt;
         const shade = Math.max(0.65, Math.min(1.2, 1 - dh * 0.05));
@@ -54,8 +65,8 @@ export function renderMapBase(data, structures = [], BASE = 1024) {
         ctx.lineWidth = Math.max(2, road.width * k * 0.9) + pass.extra;
         ctx.beginPath();
         for (let i = 0; i < road.xs.length; i++) {
-          const px = (road.xs[i] + half) * k;
-          const pz = (road.zs[i] + half) * k;
+          const px = (road.xs[i] - ox + half) * k;
+          const pz = (road.zs[i] - oz + half) * k;
           if (i === 0) ctx.moveTo(px, pz);
           else ctx.lineTo(px, pz);
         }
@@ -95,14 +106,24 @@ export class Minimap {
   constructor(canvas, data, { range = 230, structures = [] } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.data = data;
     this.range = range; // rayon affiché en mètres
-    this.half = data.half;
-    this.base = renderMapBase(data, structures, BASE);
+    this.setData(data, structures);
     this.markers = []; // entrées de course
     this.others = []; // autres joueurs du salon multijoueur
     this.police = []; // voitures de police en poursuite
     this.target = null; // prochain point de passage
+  }
+
+  /** Change de map (map principale ou monde d'une course hors map). Image gardée en cache. */
+  setData(data, structures = []) {
+    this.data = data;
+    this.half = data.half;
+    this.ox = data.cx || 0;
+    this.oz = data.cz || 0;
+    this._bases ||= new Map();
+    const key = data.stage?.id || 'main';
+    if (!this._bases.has(key)) this._bases.set(key, renderMapBase(data, structures, BASE));
+    this.base = this._bases.get(key);
   }
 
   /** Taille d'affichage (appelée au redimensionnement). */
@@ -135,14 +156,14 @@ export class Minimap {
     ctx.translate(r, r);
     ctx.rotate(heading);
     ctx.scale(scale, scale);
-    ctx.translate(-(pos.x + this.half) * k, -(pos.z + this.half) * k);
+    ctx.translate(-(pos.x - this.ox + this.half) * k, -(pos.z - this.oz + this.half) * k);
     ctx.globalAlpha = 0.92;
     ctx.drawImage(this.base, 0, 0);
     ctx.globalAlpha = 1;
     // repères dans le repère de la map
     const dot = (x, z, color, size, ring) => {
-      const px = (x + this.half) * k;
-      const pz = (z + this.half) * k;
+      const px = (x - this.ox + this.half) * k;
+      const pz = (z - this.oz + this.half) * k;
       ctx.beginPath();
       ctx.arc(px, pz, size / scale, 0, Math.PI * 2);
       ctx.fillStyle = color;

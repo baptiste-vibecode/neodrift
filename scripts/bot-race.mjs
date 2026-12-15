@@ -19,26 +19,38 @@ import { PHYSICS, QUALITY } from '../src/config/settings.js';
 import { RACES, MAX_POSSIBLE_SPEED, medalFor } from '../src/config/races.js';
 import { TRACKS, buildGates, buildRoute, validateSplits } from '../src/race/trackUtils.js';
 import { formatTime } from '../src/utils/math.js';
+import { getStageData } from '../src/stages/stageData.js';
+import { createStageTerrainCollider, createStageObstacles } from '../src/stages/stagePhysics.js';
+import { layoutStageDecor } from '../src/stages/stageLayout.js';
 
 await RAPIER.init();
 const data = buildWorldData();
 
-function setup(carId, level) {
+function setup(carId, level, stage) {
   const world = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 });
   world.timestep = PHYSICS.fixedStep;
-  const terrain = new Terrain(data, QUALITY.low);
-  terrain.createCollider(RAPIER, world);
-  const roads = new Roads(data);
+  let terrainHandle;
+  let d = data;
+  if (stage) {
+    // monde hors map : son relief, sa route et les obstacles de son décor
+    d = getStageData(stage);
+    terrainHandle = createStageTerrainCollider(RAPIER, world, d).terrain.handle;
+    createStageObstacles(RAPIER, world, layoutStageDecor(d).colliders);
+  } else {
+    const terrain = new Terrain(data, QUALITY.low);
+    terrainHandle = terrain.createCollider(RAPIER, world).handle;
+  }
+  const roads = new Roads(d);
   const roadColliders = roads.createColliders(RAPIER, world);
   const car = getCar(carId);
   const stats = { ...car.stats };
   for (const u of UPGRADES) if (u.stat) stats[u.stat] += u.perLevel * level;
   const physics = new CarPhysics(RAPIER, world, car, stats, level, {
     roadColliders,
-    terrainHandle: terrain.collider.handle,
-    surfaceAt: (x, z) => data.surfaceAt(x, z),
+    terrainHandle,
+    surfaceAt: (x, z) => d.surfaceAt(x, z),
   });
-  return { world, physics };
+  return { world, physics, data: d };
 }
 
 function heading(road, s) {
@@ -55,9 +67,10 @@ function wrap(a) {
 function runRace(trackId, carId, level, aggression = 1) {
   runRace.warned = false;
   const track = TRACKS[trackId];
-  const road = buildRoute(track, data.roads);
+  const { world, physics, data: d } = setup(carId, level, track.stage);
+  const road = buildRoute(track, d.roads);
   const gates = buildGates(track, road.length);
-  const { world, physics } = setup(carId, level);
+  const fallY = track.stage ? (d.waterLevel > -1e8 ? d.waterLevel : -30) : 1;
   const start = pointAt(road, track.start - track.gridBack);
   physics.place(start.x, start.y + physics.rideHeight + 0.15, start.z, start.dx, start.dz);
   const dt = PHYSICS.fixedStep;
@@ -94,7 +107,10 @@ function runRace(trackId, carId, level, aggression = 1) {
     }
     // direction : point visé devant la voiture
     const v = physics.speed;
-    const look = pointAt(road, s + 7 + v * 0.55);
+    // visée plus courte dans les épingles (sinon le bot coupe l'intérieur du virage)
+    let kNear = 1e-3;
+    for (let d = 0; d <= 12; d += 3) kNear = Math.max(kNear, Math.abs(wrap(heading(road, s + d + 6) - heading(road, s + d))) / 6);
+    const look = pointAt(road, s + (kNear > 0.03 ? Math.min(7 + v * 0.55, 4 + 0.4 / kNear) : 7 + v * 0.55));
     const fwd = { x: 0, z: -1 };
     const q = physics.currQuat;
     // avant de la voiture = (0,0,-1) tourné par le quaternion
@@ -112,13 +128,16 @@ function runRace(trackId, carId, level, aggression = 1) {
       const k = Math.abs(wrap(heading(road, s + d + 6) - heading(road, s + d))) / 6;
       if (k < 1e-4) continue;
       const vCurve = Math.sqrt((mu * 9.81) / k);
-      const vHere = Math.sqrt(vCurve * vCurve + 2 * 8 * d);
+      // freinage moins efficace en descente (pente moyenne jusqu'au virage)
+      const grade = (pointAt(road, s + d).y - pointAt(road, s).y) / d;
+      const decel = Math.max(3, 8 + 9.81 * grade);
+      const vHere = Math.sqrt(vCurve * vCurve + 2 * decel * d);
       target = Math.min(target, vHere);
     }
     input.throttle = v < target - 0.5 ? 1 : v < target ? 0.4 : 0;
     input.brake = v > target + 1.5 ? Math.min(1, (v - target) / 6) : 0;
     if (process.env.BOT_TRACE && s > Number(process.env.BOT_TRACE) - 120 && s < Number(process.env.BOT_TRACE) + 30 && step % 15 === 0) {
-      console.log(`    s=${s.toFixed(0)} v=${(v * 3.6).toFixed(0)} cible=${(target * 3.6).toFixed(0)} frein=${input.brake.toFixed(2)} gaz=${input.throttle} drift=${physics.drifting} angle=${((physics.driftAngle * 180) / Math.PI).toFixed(0)}`);
+      console.log(`    s=${s.toFixed(0)} v=${(v * 3.6).toFixed(0)} cible=${(target * 3.6).toFixed(0)} frein=${input.brake.toFixed(2)} gaz=${input.throttle} sol=${physics.groundedCount} y=${physics.currPos.y.toFixed(1)} drift=${physics.drifting} angle=${((physics.driftAngle * 180) / Math.PI).toFixed(0)}`);
     }
     // Coincé contre un obstacle : marche arrière en contre-braquant, comme un joueur
     stuck = v < 1.5 && reverse <= 0 ? stuck + dt : 0;
@@ -144,9 +163,23 @@ function runRace(trackId, carId, level, aggression = 1) {
       input.brake = 1;
     }
 
+    const vBefore = physics.speed;
     physics.step(dt, input);
     world.step();
     physics.afterStep();
+    if (process.env.BOT_DEBUG && vBefore - physics.speed > 5) {
+      // choc brutal : ce que touche la voiture
+      const hits = [];
+      world.intersectionsWithShape(physics.body.translation(), physics.body.rotation(), new RAPIER.Cuboid(1.6, 1.2, 3), (col) => {
+        if (col.handle !== physics.collider.handle) {
+          const t = col.translation();
+          hits.push(`${col.shapeType()}@(${t.x.toFixed(1)},${t.y.toFixed(1)},${t.z.toFixed(1)})`);
+        }
+        return true;
+      });
+      const c = physics.currPos;
+      console.log(`    choc s=${s.toFixed(0)} ${(vBefore * 3.6).toFixed(0)}→${physics.speedKmh.toFixed(0)} km/h en (${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)}) : ${hits.join(' ')}`);
+    }
     time += dt * 1000;
     // franchissement de la prochaine porte
     const g = gates[next];
@@ -163,7 +196,7 @@ function runRace(trackId, carId, level, aggression = 1) {
     }
     prev = { ...c };
     // tombé ou bloqué longtemps : replacé au dernier point de passage, comme dans le jeu (compté)
-    if (c.y < 1 || (step % 900 === 899 && physics.speed < 1.5)) {
+    if (c.y < fallY || (step % 900 === 899 && physics.speed < 1.5)) {
       s = next > 0 ? gates[next - 1].s + 2 : track.start - track.gridBack;
       const r = pointAt(road, s);
       physics.place(r.x, r.y + physics.rideHeight + 0.2, r.z, r.dx, r.dz);
@@ -189,7 +222,7 @@ const configs = args[1]
 for (const trackId of trackIds) {
   console.log(`\n${RACES[trackId].name}`);
   for (const [carId, level] of configs) {
-    const r = runRace(trackId, carId, level);
+    const r = runRace(trackId, carId, level, Number(args[3] || 1)); // 4e argument : prudence du bot (adhérence visée)
     const check = r.ok ? validateSplits(r.gates, r.splits, r.timeMs, MAX_POSSIBLE_SPEED) : 'course non terminée';
     console.log(
       `  ${getCar(carId).name.padEnd(8)} amélioré ${level}/3 : ${r.ok ? formatTime(r.timeMs) : 'abandon'}` +

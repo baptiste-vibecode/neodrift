@@ -13,23 +13,40 @@ const parts = new Map(); // nom du modèle -> [{ role, geometry, color }]
 const LIT_WINDOW = new THREE.Color('#FFC977');
 const DARK_WINDOW = { glass: new THREE.Color('#2C3442'), glassB: new THREE.Color('#334055') };
 
+/**
+ * Charge un fichier de kit (un objet par modèle) : nom du modèle -> [{ role, geometry, color }].
+ * Les mondes des courses hors map ont chacun le leur (models/stages/<monde>.glb).
+ */
+export async function loadKitParts(path, into = new Map()) {
+  const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}${path}?v=${__ASSET_VERSION__}`);
+  for (const root of gltf.scene.children) {
+    const list = [];
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', o.geometry.attributes.position);
+      if (o.geometry.index) geo.setIndex(o.geometry.index);
+      const color = o.material?.color ? o.material.color.clone() : new THREE.Color('#cccccc');
+      list.push({ role: o.material?.name || 'wall', geometry: geo, color });
+    });
+    into.set(root.name, list);
+  }
+  return into;
+}
+
+/** Géométries { solid, glow } d'une liste de morceaux (rôles « glow… » = lumineux). */
+export function partsGeometry(list) {
+  const solid = [];
+  const glow = [];
+  for (const p of list) (p.role.startsWith('glow') ? glow : solid).push(painted(p.geometry, p.color));
+  return { solid: solid.length ? mergeGeometries(solid) : null, glow: glow.length ? mergeGeometries(glow) : null };
+}
+
 /** Charge le kit (une fois). Renvoie false si le fichier est indisponible. */
 export async function loadWorldKit() {
   if (parts.size) return true;
   try {
-    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/world/kit.glb?v=${__ASSET_VERSION__}`);
-    for (const root of gltf.scene.children) {
-      const list = [];
-      root.traverse((o) => {
-        if (!o.isMesh) return;
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', o.geometry.attributes.position);
-        if (o.geometry.index) geo.setIndex(o.geometry.index);
-        const color = o.material?.color ? o.material.color.clone() : new THREE.Color('#cccccc');
-        list.push({ role: o.material?.name || 'wall', geometry: geo, color });
-      });
-      parts.set(root.name, list);
-    }
+    await loadKitParts('models/world/kit.glb', parts);
     return true;
   } catch (err) {
     console.warn('Kit de décor indisponible, décor simplifié utilisé.', err);

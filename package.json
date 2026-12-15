@@ -15,6 +15,7 @@
     "audio": "node scripts/generate-audio.mjs",
     "check:map": "node scripts/check-map.mjs",
     "check:roads": "node scripts/check-roads.mjs",
+    "test:handling": "node scripts/handling-test.mjs",
     "bot": "node scripts/bot-race.mjs",
     "test:economy": "node scripts/test-economy.mjs",
     "test:api": "node scripts/test-api.mjs",

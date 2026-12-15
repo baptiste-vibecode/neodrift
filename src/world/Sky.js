@@ -60,12 +60,12 @@ export class Sky {
       depthWrite: false,
       fog: false,
       uniforms: {
-        uZenith: { value: SKY_COLORS.zenith },
-        uUpper: { value: SKY_COLORS.upper },
-        uRose: { value: SKY_COLORS.rose },
-        uHorizon: { value: SKY_COLORS.horizon },
-        uGround: { value: SKY_COLORS.ground },
-        uSun: { value: SKY_COLORS.sun },
+        uZenith: { value: SKY_COLORS.zenith.clone() },
+        uUpper: { value: SKY_COLORS.upper.clone() },
+        uRose: { value: SKY_COLORS.rose.clone() },
+        uHorizon: { value: SKY_COLORS.horizon.clone() },
+        uGround: { value: SKY_COLORS.ground.clone() },
+        uSun: { value: SKY_COLORS.sun.clone() },
         uSunDir: { value: this.sunDir },
       },
       vertexShader: /* glsl */ `
@@ -109,13 +109,13 @@ export class Sky {
   }
 
   /** Anneau de montagnes lointaines (silhouettes dans la brume, hors de la map jouable). */
-  _buildBackdrop() {
+  _buildBackdrop(colors = null) {
     const segs = 160;
     const pos = [];
     const col = [];
     const index = [];
-    const near = SKY_COLORS.haze.clone().lerp(new THREE.Color('#6f8a9e'), 0.45);
-    const far = SKY_COLORS.haze.clone().lerp(new THREE.Color('#8fa8bd'), 0.3);
+    const near = colors ? new THREE.Color(colors[0]) : SKY_COLORS.haze.clone().lerp(new THREE.Color('#6f8a9e'), 0.45);
+    const far = colors ? new THREE.Color(colors[1]) : SKY_COLORS.haze.clone().lerp(new THREE.Color('#8fa8bd'), 0.3);
     const layers = [
       { r: 1350, amp: 170, base: 40, color: near, seed: 1.3 },
       { r: 1650, amp: 260, base: 60, color: far, seed: 4.1 },
@@ -150,9 +150,10 @@ export class Sky {
   }
 
   setQuality(quality) {
+    this.quality = quality;
     const fog = this.scene.fog;
-    fog.near = quality.fogNear;
-    fog.far = quality.fogFar;
+    fog.near = quality.fogNear * (this.fogScale ?? 1);
+    fog.far = quality.fogFar * (this.fogScale ?? 1);
     this.sun.castShadow = !!quality.shadows;
     if (quality.shadows) {
       const r = quality.shadowRange;
@@ -175,27 +176,67 @@ export class Sky {
     }
   }
 
-  /** Carte d'environnement générée à partir du ciel (une seule fois). */
-  createEnvironment(renderer) {
+  /**
+   * Ambiance d'un monde de course (couleurs du ciel, brume, lumières, soleil, montagnes) ;
+   * sans thème : retour au ciel de la map principale. `origin` : centre du monde.
+   */
+  applyTheme(theme, origin = { x: 0, z: 0 }) {
+    const u = this.dome.material.uniforms;
+    const sky = theme ? theme.sky : null;
+    for (const [k, name] of [['zenith', 'uZenith'], ['upper', 'uUpper'], ['rose', 'uRose'], ['horizon', 'uHorizon'], ['ground', 'uGround'], ['sun', 'uSun']]) {
+      u[name].value.set(sky ? sky[k] : SKY_COLORS[k]);
+    }
+    const haze = new THREE.Color(theme ? theme.fog : SKY_COLORS.haze);
+    this.scene.fog.color.copy(haze);
+    this.scene.background = haze.clone();
+    this.fogScale = theme?.fogScale ?? 1;
+    this.setQuality(this.quality);
+    const az = THREE.MathUtils.degToRad(theme ? theme.sunAzimuth : -62);
+    const el = THREE.MathUtils.degToRad(theme ? theme.sunElevation : 40);
+    this.sunDir.copy(dirFrom(az, el));
+    this.lightDir.copy(dirFrom(az, Math.max(el, THREE.MathUtils.degToRad(30)) + 0.03));
+    this.hemi.color.set(theme ? theme.hemi[0] : '#dceaff');
+    this.hemi.groundColor.set(theme ? theme.hemi[1] : '#5f6b4c');
+    this.hemi.intensity = theme ? theme.hemi[2] : 1.05;
+    this.sun.color.set(theme ? theme.sun[0] : '#fff1dc');
+    this.sun.intensity = theme ? theme.sun[1] : 2.35;
+    this.fill.position.copy(this.lightDir).multiplyScalar(-100).setY(60);
+    this.group.remove(this.backdrop);
+    this.backdrop.geometry.dispose();
+    this.backdrop = this._buildBackdrop(theme ? theme.backdrop : null);
+    this.group.add(this.backdrop);
+    this.origin = origin;
+    this.groundColor = theme?.envGround || (theme ? theme.sky.ground : '#5f6e55');
+  }
+
+  /** Carte d'environnement générée à partir du ciel (une par ambiance, gardée en cache). */
+  createEnvironment(renderer, key = 'main') {
+    this._envs ||= new Map();
+    if (this._envs.has(key)) {
+      this.envMap = this._envs.get(key);
+      return this.envMap;
+    }
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
     const dome = this.dome.clone();
     dome.scale.setScalar(100);
     envScene.add(dome);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 16), new THREE.MeshBasicMaterial({ color: '#5f6e55' }));
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 16), new THREE.MeshBasicMaterial({ color: this.groundColor || '#5f6e55' }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -5;
     envScene.add(ground);
     const rt = pmrem.fromScene(envScene, 0.02);
     pmrem.dispose();
     this.envMap = rt.texture;
+    this._envs.set(key, this.envMap);
     return this.envMap;
   }
 
   /** Le dôme et l'ombre suivent la caméra / la voiture. */
   update(cameraPos, focus) {
     this.dome.position.copy(cameraPos);
-    this.backdrop.position.set(cameraPos.x * 0.85, 0, cameraPos.z * 0.85);
+    const o = this.origin || { x: 0, z: 0 };
+    this.backdrop.position.set(o.x + (cameraPos.x - o.x) * 0.85, 0, o.z + (cameraPos.z - o.z) * 0.85);
     // ombre centrée sur la voiture, alignée sur les texels pour éviter le scintillement
     let fx = focus.x;
     let fz = focus.z;

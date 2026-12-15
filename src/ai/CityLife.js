@@ -13,6 +13,10 @@ const COUNTS = {
   ultra: { traffic: 16, peds: 56 },
 };
 
+
+/** Nombre de piétons renversés avant que la police n'intervienne. */
+const VICTIMS_BEFORE_POLICE = 4;
+
 export class CityLife {
   constructor(game, qualityKey = 'medium') {
     this.game = game;
@@ -28,8 +32,16 @@ export class CityLife {
     this.vehicles = [];
     this._plv = { x: 0, z: 0 };
     this.enabled = true;
+    // La police n'intervient qu'à partir de la 4e victime (le compte retombe à zéro au bout de
+    // 3 minutes sans piéton renversé, ou quand une poursuite se termine)
+    this.victims = 0;
+    this.victimTimer = 0;
     game.onPedestrianHit = () => {
-      if (this.enabled) this.police.crime(1, 'Piéton renversé');
+      if (!this.enabled) return;
+      this.victims += 1;
+      this.victimTimer = 0;
+      if (this.victims >= VICTIMS_BEFORE_POLICE) this.police.crime(1, 'Piétons renversés');
+      else if (this.police.stars === 0) game.ui.toast?.(`Piéton renversé · ${this.victims}/${VICTIMS_BEFORE_POLICE} avant la police`);
     };
   }
 
@@ -75,6 +87,14 @@ export class CityLife {
 
   fixedUpdate(dt) {
     this._updateEnabled();
+    if (this.victims > 0 && this.police.stars === 0) {
+      this.victimTimer += dt;
+      if (this.victimTimer > 180 || this._hadChase) {
+        this.victims = 0;
+        this._hadChase = false;
+      }
+    }
+    if (this.police.stars > 0) this._hadChase = true;
     // ce que chaque conducteur voit : positions et vitesses de toutes les voitures
     const v = this.vehicles;
     v.length = 0;

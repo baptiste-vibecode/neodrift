@@ -31,7 +31,8 @@ export class RaceSelectScreen extends Screen {
       const medal = rec?.medal;
       return h(
         'button.race-card',
-        { type: 'button', 'data-key': race.id, onclick: () => this._pickRace(race.id) },
+        { type: 'button', 'data-key': race.id, 'data-world': race.world ? race.id : null, onclick: () => this._pickRace(race.id) },
+        race.world ? h('span.race-card-world', `Monde ${race.world.toLowerCase()}`) : null,
         h('span.race-card-name', race.name),
         h('span.race-card-kind', race.kind),
         h(
@@ -47,7 +48,7 @@ export class RaceSelectScreen extends Screen {
     return h(
       'section.races',
       h('header.screen-head', h('button.btn.back', { type: 'button', onclick: () => this.ui.close(), 'aria-label': 'Retour' }, 'Retour'), h('h1.screen-title', 'Courses')),
-      h('p.lead', 'Départ arrêté, compte à rebours, points de passage dans l’ordre. Tu peux aussi rouler dans l’anneau orange d’une entrée de course sur la map.'),
+      h('p.lead', 'Départ arrêté, compte à rebours, points de passage dans l’ordre. Le Col et le Lac ont aussi leur anneau orange sur la map ; les trois mondes se courent d’un seul trait, hors de la map.'),
       h('div.race-cards', cards),
     );
   }

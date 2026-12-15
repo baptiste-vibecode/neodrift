@@ -8,6 +8,7 @@ import { RACES, medalFor } from '../config/races.js';
 import { TRACKS, buildGates, buildRoute } from './trackUtils.js';
 import { Checkpoints, RaceEntries, routeFrame } from './Checkpoints.js';
 import { GhostPlayer, GhostRecorder } from './Ghost.js';
+import { getStageData } from '../stages/stageData.js';
 
 const COUNTDOWN = 3; // secondes
 
@@ -19,8 +20,10 @@ export class RaceManager {
     this.game = game;
     this.checkpoints = new Checkpoints(game.scene, game.world);
     // parcours de chaque course (routes mises bout à bout), calculés une fois
-    this.routes = Object.fromEntries(Object.values(TRACKS).map((t) => [t.id, buildRoute(t, game.world.data.roads)]));
-    this.entries = new RaceEntries(game.scene, this.routes, TRACKS);
+    // (les courses hors map, dans leur propre monde, sont calculées au premier départ)
+    const local = Object.fromEntries(Object.values(TRACKS).filter((t) => !t.stage).map((t) => [t.id, t]));
+    this.routes = Object.fromEntries(Object.values(local).map((t) => [t.id, buildRoute(t, game.world.data.roads)]));
+    this.entries = new RaceEntries(game.scene, this.routes, local);
     this.ghost = new GhostPlayer(game.scene);
     this.recorder = new GhostRecorder();
     this.state = 'idle'; // 'idle' | 'countdown' | 'running' | 'finished'
@@ -55,7 +58,7 @@ export class RaceManager {
     const g = this.game;
     this.trackId = trackId;
     this.track = TRACKS[trackId];
-    this.route = this.routes[trackId];
+    this.route = this.routeFor(trackId);
     this.gates = buildGates(this.track, this.route.length);
     this.best = opts.best || null;
     this.showGhost = opts.showGhost !== false;
@@ -77,6 +80,13 @@ export class RaceManager {
     g.effects.clear();
     g.world.props.resetCones();
     this._emit('start', { trackId, race: this.race, gates: this.gates.length, laps: this.track.laps });
+  }
+
+  /** Parcours d'une course (celles des mondes hors map sont construites à la demande). */
+  routeFor(trackId) {
+    const t = TRACKS[trackId];
+    if (!this.routes[trackId]) this.routes[trackId] = buildRoute(t, getStageData(t.stage).roads);
+    return this.routes[trackId];
   }
 
   /** Recommence immédiatement la même course. */

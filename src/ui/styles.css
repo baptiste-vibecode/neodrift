@@ -915,3 +915,44 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .multi-panel, .pseudo-panel { padding: 18px 22px 16px; }
   .multi-panel .lead, .pseudo-panel .lead { font-size: 14px; margin-bottom: 10px; }
 }
+
+/* Transition vers un monde de course hors map (neige, automne, rêve) */
+.stage-loading {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: center;
+  align-items: flex-start; gap: 14px; padding: 0 max(8vw, 28px);
+  background: linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 100%);
+  opacity: 0; transition: opacity 0.35s ease; pointer-events: auto;
+}
+.stage-loading.on { opacity: 1; }
+.stage-loading-world {
+  font: 900 16px/1 'Nunito', sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #1d2233; background: #fbfaf6; padding: 6px 12px; border-radius: 999px;
+}
+.stage-loading-name {
+  font-family: 'Lilita One', sans-serif; font-size: clamp(44px, 9vw, 110px); line-height: 0.95;
+  color: #fbfaf6; -webkit-text-stroke: 6px #1d2233; paint-order: stroke fill; text-shadow: 0 6px 0 #1d2233;
+  transform: rotate(-2deg); margin-bottom: 14px;
+}
+.stage-loading-bar {
+  width: min(420px, 70vw); height: 14px; border-radius: 7px; background: #fbfaf6; padding: 3px;
+  box-sizing: border-box; box-shadow: 0 4px 0 rgba(29, 34, 51, 0.25);
+}
+.stage-loading-fill { height: 100%; width: 0%; border-radius: 4px; background: #ff6a1f; transition: width 0.25s ease; }
+.stage-loading-step { font: 800 15px/1.4 'Nunito', sans-serif; color: #1d2233; min-height: 21px; }
+@media (prefers-reduced-motion: reduce) { .stage-loading { transition: none; } }
+
+/* Courses des mondes hors map : pastille et liseré aux couleurs du monde */
+.race-card[data-world] { position: relative; overflow: hidden; }
+.race-card[data-world]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--world); }
+.race-card[data-world='neige'] { --world: linear-gradient(180deg, #8db4e2, #eef4fb); }
+.race-card[data-world='automne'] { --world: linear-gradient(180deg, #c83a26, #ebbb3c); }
+.race-card[data-world='reve'] { --world: linear-gradient(180deg, #9a6be0, #ff7fb8); }
+.race-card-world {
+  align-self: flex-start; font: 900 11px/1 'Nunito', sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
+  color: #1d2233; background: rgba(29, 34, 51, 0.08); padding: 5px 9px; border-radius: 999px; margin-bottom: 6px;
+}
+/* cinq courses : défilement horizontal sur téléphone en paysage */
+@media (max-height: 520px) and (orientation: landscape) {
+  .race-cards { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 10px; }
+  .race-cards > .race-card { flex: 0 0 min(300px, 44vw); scroll-snap-align: start; }
+}

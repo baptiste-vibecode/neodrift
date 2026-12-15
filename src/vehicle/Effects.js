@@ -12,6 +12,7 @@ const DUST_COLORS = {
   sand: new THREE.Color('#dcc08e'),
   rock: new THREE.Color('#a9a39c'),
   snow: new THREE.Color('#f6f3ee'),
+  ice: new THREE.Color('#e4f2fb'),
 };
 const SMOKE = new THREE.Color('#f4f1ec');
 // couleurs au-delà de 1 : captées par le bloom (post-traitement HDR)
@@ -285,7 +286,7 @@ export class Effects {
       const onRoad = w.surface === 'road';
       const sliding = w.grounded && speed > 3 && (w.slip > 3.4 || (car.drifting && !w.front) || (input.handbrake && !w.front && speed > 5));
       // Traces
-      if (sliding && (onRoad || w.surface === 'sand' || w.surface === 'snow' || w.surface === 'grass')) {
+      if (sliding && (onRoad || w.surface === 'sand' || w.surface === 'snow' || w.surface === 'grass' || w.surface === 'ice')) {
         const p = this._b.copy(w.contact);
         p.y += 0.04;
         const last = this.lastPoints[i];
@@ -317,7 +318,7 @@ export class Effects {
       // Poussière hors route
       if (w.grounded && !onRoad && speed > 4) {
         this.dustAcc[i] += dt * Math.min(24, speed * 0.9) * (w.front ? 0.4 : 1);
-        const col = DUST_COLORS[w.surface] || DUST_COLORS.grass;
+        const col = (w.surface === 'grass' && this.dustTint) || DUST_COLORS[w.surface] || DUST_COLORS.grass;
         while (this.dustAcc[i] > 1) {
           this.dustAcc[i] -= 1;
           this.particles.spawn(

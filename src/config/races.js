@@ -21,6 +21,34 @@ export const RACES = {
     medals: { gold: 140000, silver: 155000, bronze: 172000 },
     minTimeMs: 84000, // meilleur temps du bot (Nova GT améliorée au maximum) : 1:52
   },
+  // --- Mondes hors map (un seul passage) ---------------------------------------------------
+  neige: {
+    id: 'neige',
+    name: 'Descente des Glaciers',
+    kind: 'Monde de neige · point à point, 2,8 km',
+    world: 'Neige',
+    laps: 1,
+    medals: { gold: 100000, silver: 112000, bronze: 128000 },
+    minTimeMs: 58000, // bot : Pulse 1:29-1:34, Furia améliorée 1:18
+  },
+  automne: {
+    id: 'automne',
+    name: 'Route des Érables',
+    kind: 'Monde d’automne · point à point, 2,2 km',
+    world: 'Automne',
+    laps: 1,
+    medals: { gold: 69000, silver: 77000, bronze: 88000 },
+    minTimeMs: 38000, // bot : Pulse 1:04, Furia améliorée 0:50
+  },
+  reve: {
+    id: 'reve',
+    name: 'Songe Céleste',
+    kind: 'Monde surréaliste · point à point, 2,3 km',
+    world: 'Rêve',
+    laps: 1,
+    medals: { gold: 68500, silver: 77000, bronze: 88000 },
+    minTimeMs: 37500, // bot : Pulse 1:04, Furia améliorée 0:50
+  },
 };
 
 export const RACE_IDS = Object.keys(RACES);

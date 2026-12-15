@@ -41,7 +41,13 @@ import { CityLife } from '../ai/CityLife.js';
 import { AppShell } from './AppShell.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MultiScreen } from '../ui/MultiScreen.js';
+import { h } from '../ui/dom.js';
+import { TRACKS } from '../race/trackUtils.js';
+import { RACES } from '../config/races.js';
+import { STAGES } from '../stages/stageDefs.js';
 
+// teinte de la poussière soulevée hors route dans chaque monde
+const STAGE_DUST = { automne: new THREE.Color('#b48a5c'), reve: new THREE.Color('#f4c8ec'), neige: new THREE.Color('#f4f8fc') };
 const RESULTS_DELAY_MS = 1600; // le temps de voir « Arrivée » avant l'écran de résultats
 
 export class Game {
@@ -105,6 +111,7 @@ export class Game {
     this.carPhysics = new CarPhysics(RAPIER, this.physics, car, this.garage.stats(car.id), this.garage.suspensionLevel(car.id), {
       roadColliders: this.world.roadColliders,
       terrainHandle: this.world.terrainHandle,
+      isTerrain: (h) => this.world.isTerrain(h),
       surfaceAt: (x, z) => this.world.surfaceAt(x, z),
     });
     this.carView = new CarView(this.scene, car, this.look);
@@ -263,7 +270,8 @@ export class Game {
     }
     // carte complète : M (ou Select) l'ouvre en conduite et la referme
     if (input.consume('map')) {
-      if (driving) this.ui.open('map');
+      if (driving && this.world.stage) this.ui.toast('La carte complète montre la map principale : suis la mini-carte dans ce monde.');
+      else if (driving) this.ui.open('map');
       else if (this.ui.top === this.ui.screens.map) this.ui.close();
     }
     if (driving) {
@@ -368,7 +376,11 @@ export class Game {
   startFreeRoam({ here = false } = {}) {
     clearTimeout(this._resultsTimer);
     if (this.race.active) this.race.abort();
-    if (!here && this.ui.view === 'showroom') this.placeAtSpawn();
+    // la balade libre se fait sur la map principale
+    if (this.world.stage) {
+      this.leaveStage();
+      this.placeAtSpawn();
+    } else if (!here && this.ui.view === 'showroom') this.placeAtSpawn();
     this.ui.reset();
   }
 
@@ -379,8 +391,12 @@ export class Game {
   }
 
   /** Lance une course avec le record et le fantôme enregistrés. */
-  startRace(trackId) {
+  async startRace(trackId) {
     clearTimeout(this._resultsTimer);
+    const stage = TRACKS[trackId]?.stage;
+    if (stage) {
+      if (!(await this.enterStage(stage))) return;
+    } else this.leaveStage();
     const record = this.saves.data.records[trackId];
     this.race.start(trackId, {
       best: record ? { timeMs: record.timeMs, splits: record.splits } : null,
@@ -389,11 +405,75 @@ export class Game {
     });
   }
 
+  // --- Mondes des courses hors map ---------------------------------------------------------------
+
+  /**
+   * Passe dans le monde d'une course hors map (neige, automne, rêve). La première fois, le monde
+   * est construit derrière un écran de transition aux couleurs du monde.
+   */
+  async enterStage(id) {
+    if (this.world.stage?.id === id) return true;
+    if (this._enteringStage) return false;
+    this._enteringStage = true;
+    const def = STAGES[id];
+    const fresh = !this.world.stages?.has(id);
+    const screen = h('div.stage-loading', { style: { '--sky-a': def.theme.sky.zenith, '--sky-b': def.theme.sky.horizon } },
+      h('div.stage-loading-world', RACES[id]?.world || ''),
+      h('div.stage-loading-name', def.name),
+      h('div.stage-loading-bar', h('div.stage-loading-fill')),
+      h('div.stage-loading-step', 'Voyage vers le monde…'),
+    );
+    const fill = screen.querySelector('.stage-loading-fill');
+    const step = screen.querySelector('.stage-loading-step');
+    this.uiRoot.appendChild(screen);
+    requestAnimationFrame(() => screen.classList.add('on'));
+    const paused = this.loop.simulationPaused;
+    this.loop.simulationPaused = true;
+    try {
+      await new Promise((r) => setTimeout(r, fresh ? 60 : 280));
+      await this.world.enterStage(id, this.RAPIER, this.physics, this.renderer, (p, label) => {
+        fill.style.width = `${Math.round(p * 100)}%`;
+        if (label) step.textContent = label;
+      });
+      fill.style.width = '100%';
+      this.minimapData();
+      this.effects.dustTint = STAGE_DUST[id] || null;
+      return true;
+    } catch (err) {
+      console.error(err);
+      this.ui.toast('Ce monde n’a pas pu se charger. Réessaie dans un instant.', { kind: 'warn', duration: 4000 });
+      return false;
+    } finally {
+      this.loop.simulationPaused = paused;
+      this._enteringStage = false;
+      screen.classList.remove('on');
+      setTimeout(() => screen.remove(), 450);
+    }
+  }
+
+  /** Retour sur la map principale. */
+  leaveStage() {
+    if (!this.world.stage) return;
+    this.world.leaveStage(this.renderer);
+    this.effects.dustTint = null;
+    this.minimapData();
+  }
+
+  /** La mini-carte du HUD suit le monde où roule la voiture. */
+  minimapData() {
+    const mm = this.hud?.minimap;
+    if (!mm) return;
+    if (this.world.stage) mm.setData(this.world.stage.data);
+    else mm.setData(this.world.data, this.world.props.layout.structures);
+    mm.markers = this.world.stage ? [] : this.race.entries.markers;
+  }
+
   /** Départ commun d'une course multijoueur (lancée par l'hôte du salon). */
   startMultiRace(race, inMs) {
     const slot = race.players.indexOf(this.multi.id);
     if (slot < 0) return; // arrivé dans le salon après le lancement
     clearTimeout(this._resultsTimer);
+    this.leaveStage();
     if (this.race.active) this.race.abort();
     this.ui.reset();
     const record = this.saves.data.records[race.track];
@@ -439,6 +519,7 @@ export class Game {
   goHome() {
     clearTimeout(this._resultsTimer);
     if (this.race.active) this.race.abort();
+    this.leaveStage();
     this.placeAtSpawn();
     this.drift.reset();
     this.ui.reset('home');
@@ -456,6 +537,7 @@ export class Game {
 
   /** Voiture posée sur le parvis du garage, face à la rue, pour le showroom. */
   enterShowroom() {
+    if (this.world.stage) this.leaveStage();
     const pad = LANDMARKS.garagePad;
     const y = this.world.heightAt(pad.x, pad.z);
     this.carPhysics.place(pad.x, y + this.carPhysics.rideHeight + 0.05, pad.z, 0, 1);
@@ -634,7 +716,7 @@ export class Game {
       if (!started) return;
       const other = h1 === car.collider.handle ? h2 : h2 === car.collider.handle ? h1 : -1;
       if (other < 0) return;
-      if (this.world.roadColliders.has(other) || other === this.world.terrainHandle) return;
+      if (this.world.roadColliders.has(other) || this.world.isTerrain(other)) return;
       if (this.city.isVehicle(other)) {
         hitVehicle = other;
         return;

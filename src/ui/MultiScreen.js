@@ -91,7 +91,7 @@ export class MultiScreen extends Screen {
         h('p.panel-note', raceOpen ? 'Une course est en cours. Tu peux la terminer pour tout le monde ou en lancer une nouvelle.' : 'Choisis la course : tout le salon part en même temps dans 5 secondes.'),
         h(
           'div.room-races',
-          Object.values(RACES).map((r) => h('button.btn.primary', { type: 'button', 'data-key': `race-${r.id}`, onclick: (e) => this._launch(e, r.id) }, r.name)),
+          Object.values(RACES).filter((r) => !r.world).map((r) => h('button.btn.primary', { type: 'button', 'data-key': `race-${r.id}`, onclick: (e) => this._launch(e, r.id) }, r.name)),
           raceOpen ? h('button.btn.ghost', { type: 'button', onclick: () => m.endRace() }, 'Terminer la course') : null,
         ),
       ];

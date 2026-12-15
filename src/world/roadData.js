@@ -129,7 +129,7 @@ function lakeLoopPoints() {
 }
 
 /** Échantillonne une courbe Catmull-Rom centripète tous les `step` mètres environ. */
-function catmullRom(points, closed, step) {
+export function catmullRom(points, closed, step) {
   const out = [];
   const n = points.length;
   if (n === 2) {

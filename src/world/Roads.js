@@ -12,12 +12,16 @@ import { GROUPS, groups } from '../vehicle/CarPhysics.js';
 const SHOULDER = 1.3; // largeur de l'accotement (m)
 const SHOULDER_DROP = 0.3; // l'accotement descend jusqu'au terrain
 // Petit décalage vertical par type de route pour éviter le scintillement aux croisements
-export const LIFT = { highway: 0.05, col: 0.035, road: 0.025, street: 0.012 };
-const ASPHALT = { highway: '#3b3a40', col: '#45434a', road: '#424048', street: '#4c4950' };
+export const LIFT = { highway: 0.05, col: 0.035, road: 0.025, street: 0.012, snow: 0.035, dream: 0.04 };
+const ASPHALT = { highway: '#3b3a40', col: '#45434a', road: '#424048', street: '#4c4950', snow: '#4f5059', dream: '#3b3452' };
+// accotements : terre, neige tassée (monde de neige), poudre lilas (monde du rêve)
+const SHOULDER_COLORS = { snow: '#e3e9f1', dream: '#b6a3dc' };
 const SHOULDER_COLOR = '#8f8574';
 const SIDEWALK = { width: 3.0, curb: 0.28, color: new THREE.Color('#B7B0A3'), curbColor: new THREE.Color('#DCD6CB') };
 const MARK_WHITE = new THREE.Color('#f1ece2');
 const MARK_YELLOW = new THREE.Color('#F5D94A');
+const MARK_CYAN = new THREE.Color('#7CF3FF');
+const MARK_PINK = new THREE.Color('#FF8AD8');
 
 /**
  * Grain d'asphalte calculé dans le shader (sans texture) : gravillons fins, plaques de
@@ -111,7 +115,7 @@ export class Roads {
       const col = new Float32Array(count * 4 * 3);
       const lat = new Float32Array(count * 4); // position en travers (-1 bord G, +1 bord D, au-delà : accotement)
       const asphalt = new THREE.Color(ASPHALT[kind] || ASPHALT.road);
-      const shoulder = new THREE.Color(SHOULDER_COLOR);
+      const shoulder = new THREE.Color(SHOULDER_COLORS[kind] || SHOULDER_COLOR);
       for (let k = 0; k < count; k++) {
         const i = idx(k);
         const f = this._frame(road, i);
@@ -338,11 +342,12 @@ export class Roads {
     if (kind !== 'street') {
       for (const side of [-1, 1]) {
         // découpé en morceaux de 60 échantillons pour limiter la taille des tampons
-        for (let k = 0; k < total; k += 60) this._strip(road, lift, k, Math.min(total, k + 60), side * (hw - 0.45), 0.16, MARK_WHITE, out);
+        const edge = kind === 'dream' ? MARK_PINK : MARK_WHITE;
+        for (let k = 0; k < total; k += 60) this._strip(road, lift, k, Math.min(total, k + 60), side * (hw - 0.45), 0.16, edge, out);
       }
     }
     // Ligne centrale : tirets de 6 m tous les 12 m (jaune sur le col, blanche ailleurs)
-    const color = kind === 'col' ? MARK_YELLOW : MARK_WHITE;
+    const color = kind === 'col' ? MARK_YELLOW : kind === 'dream' ? MARK_CYAN : MARK_WHITE;
     const dash = 3; // 3 échantillons = 6 m
     const period = 6;
     // évite les extrémités (croisements)
@@ -412,6 +417,16 @@ export class Roads {
         const oz = road.zs[i] + f.rz * side * (hw + 7);
         // ravin : le terrain tombe nettement à côté de la route
         if (this.data.heightAt(ox, oz) < road.ys[i] - 2.6) need[i] = 1;
+        // col enneigé : le versant plonge un peu plus loin (sortie de virage = chute dans la pente)
+        else if (kind === 'snow') {
+          const at = (o) => this.data.heightAt(road.xs[i] + f.rx * side * (hw + o), road.zs[i] + f.rz * side * (hw + o));
+          if (at(14) < road.ys[i] - 3.5 || at(28) < road.ys[i] - 7) need[i] = 1;
+          // épingles et virages serrés du col : glissière à l'extérieur
+          const a0 = this._frame(road, Math.max(0, i - 4));
+          const a1 = this._frame(road, Math.min(n - 1, i + 4));
+          const turn = a0.dx * a1.dz - a0.dz * a1.dx; // > 0 : virage à droite
+          if (Math.abs(turn) > 0.28 && Math.sign(turn) === -side) need[i] = 1;
+        }
       }
       // élargit d'un échantillon et retire les tronçons trop courts
       let i = 0;

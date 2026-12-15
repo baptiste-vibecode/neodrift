@@ -33,7 +33,8 @@ function gatesFor(trackId) {
   if (!gatesCache) {
     const roads = buildRoadPaths(2);
     gatesCache = {};
-    for (const [id, track] of Object.entries(TRACKS)) gatesCache[id] = buildGates(track, buildRoute(track, roads).length);
+    // (les portes d'un parcours point à point ne dépendent pas de la longueur de la route)
+    for (const [id, track] of Object.entries(TRACKS)) gatesCache[id] = buildGates(track, track.closed ? buildRoute(track, roads).length : 0);
   }
   return gatesCache[trackId];
 }

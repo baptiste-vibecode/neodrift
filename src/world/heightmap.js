@@ -7,8 +7,9 @@ import { WORLD } from '../config/settings.js';
 import { fbm, smoothstep, lerp, clamp } from '../utils/math.js';
 import { buildRoadPaths } from './roadData.js';
 
-export const SURFACE = { GRASS: 0, SAND: 1, ROCK: 2, SNOW: 3 };
-export const SURFACE_NAMES = ['grass', 'sand', 'rock', 'snow'];
+export const SURFACE = { GRASS: 0, SAND: 1, ROCK: 2, SNOW: 3, ICE: 4 };
+export { INDEX_CELL, ROAD_FLAT_EXTRA, ROAD_BLEND };
+export const SURFACE_NAMES = ['grass', 'sand', 'rock', 'snow', 'ice'];
 
 const HALF = WORLD.size / 2;
 const SEED = WORLD.seed;
@@ -238,12 +239,12 @@ function applyPins(road, h, startPin, endPin, L) {
   }
 }
 
-function clampStep(h, i, j, maxDiff) {
+export function clampStep(h, i, j, maxDiff) {
   if (h[i] > h[j] + maxDiff) h[i] = h[j] + maxDiff;
   if (h[i] < h[j] - maxDiff) h[i] = h[j] - maxDiff;
 }
 
-function smoothArray(arr, half, closed, passes) {
+export function smoothArray(arr, half, closed, passes) {
   const n = arr.length;
   const tmp = new Float64Array(n);
   for (let p = 0; p < passes; p++) {
@@ -284,7 +285,7 @@ const INDEX_CELL = 32;
 const ROAD_FLAT_EXTRA = 9; // zone plate au-delà du bord de la route (couvre une cellule du relief)
 const ROAD_BLEND = 16; // raccord progressif vers le relief naturel
 
-function buildRoadIndex(roads) {
+export function buildRoadIndex(roads) {
   const cells = new Map();
   const reach = ROAD_FLAT_EXTRA + ROAD_BLEND + 8;
   roads.forEach((road, r) => {
@@ -311,7 +312,7 @@ function buildRoadIndex(roads) {
 }
 
 /** Distance d'un point au segment i→i+1 d'une route, avec l'altitude interpolée. */
-function segmentQuery(road, i, x, z, out) {
+export function segmentQuery(road, i, x, z, out) {
   const n = road.xs.length;
   const j = (i + 1) % n;
   const ax = road.xs[i];
@@ -391,8 +392,9 @@ function carvedHeight(x, z, natural, index, roads) {
  */
 export function heightAt(data, x, z) {
   const { S, cell, half, heights } = data;
-  const fx = clamp((x + half) / cell, 0, S - 1.0001);
-  const fz = clamp((z + half) / cell, 0, S - 1.0001);
+  // (cx, cz) : centre de la zone (les mondes des courses hors map sont décalés)
+  const fx = clamp((x - (data.cx || 0) + half) / cell, 0, S - 1.0001);
+  const fz = clamp((z - (data.cz || 0) + half) / cell, 0, S - 1.0001);
   const ix = Math.floor(fx);
   const iz = Math.floor(fz);
   const u = fx - ix;
@@ -453,8 +455,8 @@ function computeSurfaces(data) {
 
 export function surfaceAt(data, x, z) {
   const { S, cell, half, surfaces } = data;
-  const ix = clamp(Math.round((x + half) / cell), 0, S - 1);
-  const iz = clamp(Math.round((z + half) / cell), 0, S - 1);
+  const ix = clamp(Math.round((x - (data.cx || 0) + half) / cell), 0, S - 1);
+  const iz = clamp(Math.round((z - (data.cz || 0) + half) / cell), 0, S - 1);
   return SURFACE_NAMES[surfaces[iz * S + ix]];
 }
 
@@ -468,8 +470,8 @@ export function coarseHeight(data, ix, iz, step) {
   const { S, cell, half, heights } = data;
   const h = heights[iz * S + ix];
   if (step < 3) return h;
-  const x = -half + ix * cell;
-  const z = -half + iz * cell;
+  const x = (data.cx || 0) - half + ix * cell;
+  const z = (data.cz || 0) - half + iz * cell;
   if (!nearestRoad(data, x, z, step * cell * 1.5 + 12)) return h;
   let m = h;
   for (let j = Math.max(0, iz - step); j <= Math.min(S - 1, iz + step); j++) {

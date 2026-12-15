@@ -3,8 +3,9 @@
 
 import { COL_TRACK } from './tracks/col.js';
 import { LAC_TRACK } from './tracks/lac.js';
+import { NEIGE_TRACK, AUTOMNE_TRACK, REVE_TRACK } from './tracks/stages.js';
 
-export const TRACKS = { col: COL_TRACK, lac: LAC_TRACK };
+export const TRACKS = { col: COL_TRACK, lac: LAC_TRACK, neige: NEIGE_TRACK, automne: AUTOMNE_TRACK, reve: REVE_TRACK };
 
 function nearestIndex(road, [x, z]) {
   let best = 0;

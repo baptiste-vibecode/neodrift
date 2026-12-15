@@ -177,15 +177,20 @@ export class Pedestrians {
           break;
         }
         case 'dodge': {
-          // bond de côté, roulade au sol
+          // saut de côté en restant debout (seul un vrai choc fait tomber un piéton),
+          // puis il s'enfuit en courant
           p.vel.y -= 9.8 * dt;
           p.pos.addScaledVector(p.vel, dt);
           const gy = this.data.heightAt(p.pos.x, p.pos.z) + 0.1;
-          p.tilt = Math.min(1.3, p.t * 4);
+          p.tilt = Math.min(0.3, p.t * 2) * (p.t < 0.35 ? 1 : Math.max(0, 1 - (p.t - 0.35) * 4));
           if (p.pos.y < gy) {
             p.pos.y = gy;
             p.vel.set(0, 0, 0);
-            if (p.t > 0.5) this._toGround(p, 0.6);
+            if (p.t > 0.4) {
+              p.state = 'flee';
+              p.t = 0;
+              p.tilt = 0;
+            }
           }
           break;
         }
@@ -259,7 +264,8 @@ export class Pedestrians {
         const lx = dx * -f.z + dz * f.x;
         const lz = dx * f.x + dz * f.z;
         const dy = p.pos.y - cp.y;
-        if (Math.abs(lx) < he.x + 0.3 && Math.abs(lz) < he.z + 0.3 && dy > -2 && dy < 1.5) this._knock(p, lv, carSpeed);
+        // boîte de la voiture + le rayon du piéton : il ne tombe que s'il est vraiment touché
+        if (Math.abs(lx) < he.x + 0.2 && Math.abs(lz) < he.z + 0.18 && dy > -1.2 && dy < 1.2) this._knock(p, lv, carSpeed);
       }
     }
   }
