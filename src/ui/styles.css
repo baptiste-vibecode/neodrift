@@ -942,14 +942,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @media (prefers-reduced-motion: reduce) { .stage-loading { transition: none; } }
 
 /* Courses des mondes hors map : pastille et liseré aux couleurs du monde */
-.race-card[data-world] { position: relative; overflow: hidden; }
-.race-card[data-world]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--world); }
-.race-card[data-world='neige'] { --world: linear-gradient(180deg, #8db4e2, #eef4fb); }
-.race-card[data-world='automne'] { --world: linear-gradient(180deg, #c83a26, #ebbb3c); }
-.race-card[data-world='reve'] { --world: linear-gradient(180deg, #9a6be0, #ff7fb8); }
+.race-card[data-world='neige'] { --world: linear-gradient(90deg, #8db4e2, #eef4fb); }
+.race-card[data-world='automne'] { --world: linear-gradient(90deg, #f0a05a, #ebbb3c); }
+.race-card[data-world='reve'] { --world: linear-gradient(90deg, #c9a0ff, #ff9ad5); }
 .race-card-world {
   align-self: flex-start; font: 900 11px/1 'Nunito', sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
-  color: #1d2233; background: rgba(29, 34, 51, 0.08); padding: 5px 9px; border-radius: 999px; margin-bottom: 6px;
+  color: #1d2233; background: var(--world, rgba(29, 34, 51, 0.08)); padding: 5px 9px; border-radius: 999px; margin-bottom: 6px;
 }
 /* cinq courses : défilement horizontal sur téléphone en paysage */
 @media (max-height: 520px) and (orientation: landscape) {
